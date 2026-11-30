@@ -459,11 +459,13 @@ st.dataframe(
 )
 st.info(NOTA_CARTEIRAS)
 
-# --- Placar da turma (RF-49; terceiro adendo de 2026-11-30): so leitura dos carteira.parquet da turma ---
+# --- Placar da turma (RF-49; terceiro e quarto adendos de 2026-11-30): so leitura dos carteira.parquet da turma ---
 st.header("Placar da turma")
 st.caption(
-    "Retorno acumulado de cada carteira, por coleção, no último dia em comum entre os carteira.parquet que "
-    "estão no contrato comum (gold_turma/carteira/group_id=<id>/carteira.parquet), sem taxa de venda (0%) e "
+    "Retorno acumulado de cada carteira, por coleção, no dia comparado: o dia mais recente presente na carteira "
+    "desta coleção e em pelo menos uma outra carteira do contrato comum "
+    "(gold_turma/carteira/group_id=<id>/carteira.parquet); carteiras sem linha nesse dia ficam fora, com aviso. "
+    "Sem taxa de venda (0%) e "
     "com taxa de venda de 15% (hipótese, validação pendente; ADR 0004), como gravado em cada arquivo. "
     "A chave em dólar e o filtro de preço mínimo não se aplicam ao placar."
 )
@@ -479,7 +481,7 @@ else:
     for aviso in [*leitura_placar.avisos, *resultado_placar.avisos]:
         st.warning(aviso)
     if resultado_placar.dia is not None:
-        st.caption(f"Último dia em comum: {resultado_placar.dia:%d/%m/%Y}. A linha em destaque é desta coleção.")
+        st.caption(f"Dia comparado: {resultado_placar.dia:%d/%m/%Y}. A linha em destaque é desta coleção.")
         coluna_com_taxa = "Retorno com taxa de 15% (hipótese, validação pendente; ADR 0004)"
         tabela_placar = pd.DataFrame(
             [

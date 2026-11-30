@@ -6400,3 +6400,69 @@ Na conferência visual da T-54, com os dados reais, o placar apareceu vazio: "Pl
 
 ### Decisão humana
 Regra do placar corrigida no RF-49 antes do código, a partir da conferência visual com os dados reais: o dia comparado passa a ser o mais recente que a 24325 tem em comum com pelo menos uma outra carteira, e as carteiras sem esse dia ficam fora com aviso, para que um colega desatualizado não apague o placar inteiro.
+
+## 2026-11-30 — Etapa: correção da T-53 (dia comparado do placar, quarto adendo de 2026-11-30 ao RF-49)
+
+### Prompt 1 (literal)
+
+```text
+Spec commitada (deb26f9). Sobre o caso da própria carteira da 24325 fora do placar: não precisa de mais spec, a regra já leva ao aviso sem tabela; cubra-o com um teste. Agora implemente a correção do placar conforme o quarto adendo de 2026-11-30 ao RF-49, como uma correção da T-53: escreva primeiro os testes (carteira desatualizada fora com o aviso do último dia; nenhuma outra carteira com dia em comum; carteira da 24325 fora), rode e mostre que falham pelo motivo esperado, ajuste o código, rode os testes do placar, os do painel e o pytest inteiro e mostre a saída real. Se um teste existente da T-53 precisar mudar por causa da regra substituída, mostre qual e por quê antes de mudar. Registre em specs/tasks.md uma nota na T-53 sobre a correção e acrescente a entrada em docs/prompts.md. Proponha a mensagem de commit e pare. Não acesse o bucket real e não abra o dashboard. Não rode git add, git commit nem git push.
+```
+
+### Prompt 2 (literal)
+
+```text
+Opção A aprovada: nos cinco testes de exclusão, acrescente a MEW (23237) válida de 17/11 a 20/11 e ajuste o esperado para {BLK, MEW} no dia 20/11; em test_ultimo_dia_em_comum, o caso "só a BLK" passa a esperar dia None, nenhuma linha e o aviso "sem dia em comum". A legenda muda para "Dia comparado", ajustando a linha correspondente de test_24325_destacada. Essas mudanças são consequência da regra substituída no quarto adendo ao RF-49; registre isso na nota da T-53. Rode os testes do placar, os do painel e o pytest inteiro, mostre a saída real, acrescente a entrada em docs/prompts.md e proponha a mensagem de commit. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- Os três testes novos foram escritos primeiro em `tests/unidade/test_painel_placar.py`:
+  - test_carteira_desatualizada_fica_fora_com_aviso_do_ultimo_dia: BLK de 10/11 a 21/11, MEW até 20/11 e DRI até 15/11 (dia 20/11, DRI fora com "último dia 15/11/2026"); com uma terceira coleção até 21/11, o dia passa a 21/11 e a MEW também sai, com aviso;
+  - test_nenhuma_outra_carteira_com_dia_em_comum: DRI de 10/11 a 12/11 e o caso só com a BLK (aviso e nenhuma tabela);
+  - test_carteira_da_24325_fora_do_placar: a 24325 ilegível, sem linhas, fora do contrato, fora da gold e sem arquivo (aviso e nenhuma tabela, mesmo com DRI e MEW em comum).
+- **Código:** em `placar` (`src/painel/consultas.py`), o dia comparado é o maior dia da carteira da 24325 que aparece em pelo menos uma outra carteira aprovada. As aprovadas sem linha nesse dia saem com o aviso "<coleção> (último dia DD/MM/AAAA): sem linha em DD/MM/AAAA; fora do placar.". Sem outra carteira com dia em comum, o aviso de "sem dia em comum" informa o último dia de cada uma; sem a carteira da 24325, o aviso diz que ela está fora do placar. A legenda da página passou a "Dia comparado", e o texto de apoio da seção e as docstrings foram atualizados.
+- Ao rodar o arquivo do placar depois do código, seis testes existentes da T-53 quebraram, porque usavam só a BLK e uma DRI excluída e esperavam o placar com a BLK sozinha em 21/11. Pela regra nova isso dá aviso e nenhuma tabela. O agente parou, mostrou os testes e as linhas, e a aluna aprovou a opção A (prompt 2):
+  - MEW (23237) válida de 17/11 a 20/11 nos cinco testes de exclusão, com o esperado {BLK, MEW} no dia 20/11;
+  - em test_ultimo_dia_em_comum, o caso "só a BLK" com dia nulo, nenhuma linha e o aviso "sem dia em comum";
+  - em test_24325_destacada, a legenda "Dia comparado: 20/11/2026".
+- `specs/tasks.md`: nota de correção na T-53 e os três testes novos na lista da tarefa e na rastreabilidade do RF-49.
+- Não houve acesso ao bucket, o dashboard não foi aberto e o `.env` não foi lido. Não houve git add, git commit nem git push.
+
+### Saída dos testes
+Testes novos antes do código (`pytest tests/unidade/test_painel_placar.py -q -k "desatualizada or nenhuma_outra or 24325_fora"`, linhas de erro):
+```text
+E       AssertionError: assert datetime.date(2026, 11, 15) == datetime.date(2026, 11, 20)
+E           AssertionError: {24325}
+E           assert (datetime.date(2026, 11, 21) is None)
+E           AssertionError: ilegível
+E           assert (datetime.date(2026, 11, 20) is None)
+3 failed, 13 deselected in 2.20s
+```
+
+Depois do código, antes de ajustar os testes existentes (`pytest tests/unidade/test_painel_placar.py -q`):
+```text
+FAILED tests/unidade/test_painel_placar.py::test_ultimo_dia_em_comum - Assert...
+FAILED tests/unidade/test_painel_placar.py::test_group_id_do_arquivo_com_hive_desligado
+FAILED tests/unidade/test_painel_placar.py::test_arquivo_ilegivel_fica_fora_com_aviso
+FAILED tests/unidade/test_painel_placar.py::test_colecao_fora_da_gold_fica_fora
+FAILED tests/unidade/test_painel_placar.py::test_grao_quebrado_fica_fora - As...
+FAILED tests/unidade/test_painel_placar.py::test_arquivo_sem_linhas_fica_fora
+6 failed, 10 passed in 6.07s
+```
+
+Depois da opção A:
+```text
+pytest tests/unidade/test_painel_placar.py -q: 16 passed in 6.83s
+pytest tests/unidade/test_painel_*.py -q: 82 passed in 25.08s
+pytest -q: 643 passed in 109.66s (0:01:49)
+```
+
+### Arquivos gerados
+- `tests/unidade/test_painel_placar.py` (três testes novos, a MEW nos cinco testes de exclusão, o caso "só a BLK" e a legenda)
+- `src/painel/consultas.py` (`placar` com o dia comparado)
+- `dashboard/app.py` (legenda "Dia comparado" e texto de apoio do placar)
+- `specs/tasks.md` (nota de correção, lista de testes da T-53 e rastreabilidade do RF-49)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Correção do placar aprovada, com a regra do quarto adendo ao RF-49 já commitada antes: dia comparado como o mais recente que a 24325 tem em comum com pelo menos uma outra carteira; carteiras sem esse dia fora com aviso do último dia; aviso sem tabela quando não há outra carteira com dia em comum ou quando a carteira da 24325 está fora. Testes novos falharam antes pelo motivo esperado e passaram depois.

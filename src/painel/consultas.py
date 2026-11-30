@@ -35,8 +35,9 @@ Nenhuma funcao aqui usa Streamlit: a pagina so exibe o que estas funcoes devolve
   (DESCRIBE com hive_partitioning desligado, contrato comum de seis colunas do RF-48 com nome e tipo exatos e
   extras aceitas, group_id do arquivo igual ao do caminho, nulo conta como diferente); fora do placar, com
   aviso: colecao fora da gold (RF-28), arquivo ilegivel, fora do contrato, grao quebrado e sem linhas.
-  Ultimo dia em comum entre os arquivos que ficaram; retorno_acumulado gravado com taxa_venda 0 e 0,15
-  (tolerancia de 1e-9), sem recalcular. Ordem: a 24325 primeiro, depois por group_id; carteiras de
+  Dia comparado (quarto adendo de 2026-11-30): o mais recente presente na carteira da 24325 e em pelo menos
+  uma outra aprovada; as aprovadas sem linha nesse dia saem com aviso do ultimo dia; retorno_acumulado
+  gravado com taxa_venda 0 e 0,15 (tolerancia de 1e-9), sem recalcular. Ordem: a 24325 primeiro, depois por group_id; carteiras de
   CARTEIRAS primeiro e as outras em ordem alfabetica (G7, so apresentacao).
 """
 
@@ -791,7 +792,7 @@ def _ordem_carteiras(nomes: Iterable[str]) -> list[str]:
 
 
 def placar(arquivos: Mapping[int, bytes], colecoes: Mapping[int, str]) -> ResultadoPlacar:
-    """Retorno acumulado por colecao e carteira no ultimo dia em comum, sem e com taxa (RF-49).
+    """Retorno acumulado por colecao e carteira no dia comparado, sem e com taxa (RF-49; quarto adendo de 2026-11-30).
 
     arquivos: group_id do caminho -> bytes do carteira.parquet; colecoes: group_id -> sigla da dim_colecao.
     """
@@ -819,17 +820,24 @@ def placar(arquivos: Mapping[int, bytes], colecoes: Mapping[int, str]) -> Result
                     "FROM read_parquet(?, hive_partitioning = false)",
                     [str(caminho)],
                 )
-        if not aprovados:
-            avisos.append("Placar sem dia em comum: nenhum carteira.parquet dentro do contrato.")
+        # dia comparado (quarto adendo de 2026-11-30): o mais recente presente na carteira da 24325
+        # e em pelo menos uma outra carteira aprovada; as aprovadas sem linha nesse dia ficam fora, com aviso
+        datas = {g: {d for (d,) in con.execute(f"SELECT DISTINCT data FROM placar_{g}").fetchall()} for g in aprovados}
+        ultimo = {g: f"{rotulo[g]} (último dia {max(datas[g]):%d/%m/%Y})" for g in aprovados}
+        outros = [g for g in aprovados if g != GROUP_ID_PROPRIO]
+        if GROUP_ID_PROPRIO not in datas:
+            avisos.append(f"Placar sem dia em comum: a carteira de {rotulo.get(GROUP_ID_PROPRIO, f'group_id {GROUP_ID_PROPRIO}')} "
+                          "está fora do placar.")
             return ResultadoPlacar(dia=None, linhas=[], avisos=avisos)
-        datas = None
-        for g in aprovados:
-            deste = {d for (d,) in con.execute(f"SELECT DISTINCT data FROM placar_{g}").fetchall()}
-            datas = deste if datas is None else datas & deste
-        if not datas:
-            avisos.append("Placar sem dia em comum entre " + ", ".join(rotulo[g] for g in aprovados) + ".")
+        em_comum = set().union(*(datas[GROUP_ID_PROPRIO] & datas[g] for g in outros))
+        if not em_comum:
+            avisos.append(f"Placar sem dia em comum entre {rotulo[GROUP_ID_PROPRIO]} e as outras carteiras"
+                          + (": " + ", ".join(ultimo[g] for g in outros) if outros else "") + ".")
             return ResultadoPlacar(dia=None, linhas=[], avisos=avisos)
-        dia = max(datas)
+        dia = max(em_comum)
+        for g in [g for g in outros if dia not in datas[g]]:
+            avisos.append(f"{ultimo[g]}: sem linha em {dia:%d/%m/%Y}; fora do placar.")
+            aprovados.remove(g)
         linhas: list[LinhaPlacar] = []
         for g in aprovados:
             por_taxa: dict[str, dict[float, float | None]] = {}

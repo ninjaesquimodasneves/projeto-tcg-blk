@@ -5,6 +5,8 @@ gold_turma/carteira/group_id=<id>/carteira.parquet; sem rede, sem .env e sem buc
 - 24325 (BLK): 17/11 a 21/11, contrato comum mais as tres extras desta colecao.
 - 24269 (DRI): 17/11 a 20/11 (ultimo dia em comum = 20/11), contrato comum mais uma coluna extra propria.
 - 24380 (XYZ): taxa_venda FLOAT, fora do contrato.
+- 23237 (MEW): 17/11 a 20/11, valida; nos testes de exclusao, mantem o placar com outra carteira alem da 24325
+  (quarto adendo de 2026-11-30: o dia comparado exige a 24325 e pelo menos uma outra carteira aprovada).
 """
 
 import re
@@ -32,6 +34,8 @@ COLECOES = [
     (XYZ, "Colecao XYZ", "XYZ", "2025-03-28", "Colega 2", "SV"),
 ]
 SIGLAS = {BLK: "BLK", DRI: "DRI", XYZ: "XYZ"}
+MEW = 23237  # terceira colecao valida, de 17/11 a 20/11 (quarto adendo de 2026-11-30 ao RF-49)
+SIGLAS_4 = SIGLAS | {MEW: "MEW"}
 CARTEIRAS = ("selado", "cesta_raras", "propria", "dolar", "cdi")
 COMUM = CONTRATO_CARTEIRA["carteira"][:6]
 EXTRAS_BLK = CONTRATO_CARTEIRA["carteira"][6:]
@@ -74,6 +78,10 @@ def arquivos_base(diretorio: Path) -> dict[int, bytes]:
     }
 
 
+def mew(diretorio: Path) -> dict[int, bytes]:
+    return {MEW: parquet(diretorio, MEW, COMUM, linhas(MEW, range(17, 21)))}
+
+
 def avisos(resultado) -> str:
     return " | ".join(resultado.avisos)
 
@@ -99,8 +107,9 @@ def test_ultimo_dia_em_comum(arquivos, tmp_path):
     assert resultado.dia == DIA[20]  # a DRI termina em 20/11; a XYZ, fora do contrato, nao conta
     propria = {(l.group_id, l.carteira): l for l in resultado.linhas}[(BLK, "propria")]
     assert propria.retorno_sem_taxa == pytest.approx(retorno(BLK, "propria", 0.0, 20))
-    so_blk = consultas.placar({BLK: arquivos[BLK]}, SIGLAS)
-    assert so_blk.dia == DIA[21]
+    so_blk = consultas.placar({BLK: arquivos[BLK]}, SIGLAS)  # sem outra carteira: aviso e nenhuma tabela
+    assert so_blk.dia is None and so_blk.linhas == []
+    assert "sem dia em comum" in avisos(so_blk)
     # dias sem intersecao: sem dia em comum, aviso e nenhuma linha
     disjunto = parquet(tmp_path, DRI, COMUM, linhas(DRI, range(10, 13)))
     sem_dia = consultas.placar({BLK: arquivos[BLK], DRI: disjunto}, SIGLAS)
@@ -137,16 +146,17 @@ def test_com_e_sem_taxa(tmp_path):
 
 def test_group_id_do_arquivo_com_hive_desligado(tmp_path):
     blk = parquet(tmp_path, BLK, COMUM, linhas(BLK, range(17, 21)))
+    outra = mew(tmp_path)
     # sem coluna group_id: com hive_partitioning ligado, o DuckDB a criaria a partir do caminho
     sem_coluna = parquet(tmp_path, DRI, COMUM[:1] + COMUM[2:], [l[:1] + l[2:] for l in linhas(DRI, range(17, 21))])
-    resultado = consultas.placar({BLK: blk, DRI: sem_coluna}, SIGLAS)
-    assert {l.group_id for l in resultado.linhas} == {BLK}
+    resultado = consultas.placar({BLK: blk, DRI: sem_coluna} | outra, SIGLAS_4)
+    assert {l.group_id for l in resultado.linhas} == {BLK, MEW} and resultado.dia == DIA[20]
     assert "DRI (24269)" in avisos(resultado) and "group_id" in avisos(resultado)
     # group_id do arquivo diferente do caminho, ou nulo: fora do contrato
     for valor in (XYZ, None):
         outro = parquet(tmp_path, DRI, COMUM, [(l[0], valor, *l[2:]) for l in linhas(DRI, range(17, 21))])
-        resultado = consultas.placar({BLK: blk, DRI: outro}, SIGLAS)
-        assert {l.group_id for l in resultado.linhas} == {BLK}, valor
+        resultado = consultas.placar({BLK: blk, DRI: outro} | outra, SIGLAS_4)
+        assert {l.group_id for l in resultado.linhas} == {BLK, MEW} and resultado.dia == DIA[20], valor
         assert "group_id do arquivo diferente do caminho ou nulo" in avisos(resultado)
     # group_id BIGINT no arquivo: fora (o contrato exige INTEGER)
     bigint = parquet(tmp_path, DRI, (COMUM[0], ("group_id", "BIGINT"), *COMUM[2:]), linhas(DRI, range(17, 21)))
@@ -159,12 +169,12 @@ def test_colunas_extras_aceitas(arquivos):
     assert "BLK (24325)" not in avisos(resultado) and "DRI (24269)" not in avisos(resultado)
 
 
-def test_arquivo_ilegivel_fica_fora_com_aviso(arquivos):
-    resultado = consultas.placar(arquivos | {DRI: b"isto nao e um parquet"}, SIGLAS)
-    assert {l.group_id for l in resultado.linhas} == {BLK}
+def test_arquivo_ilegivel_fica_fora_com_aviso(arquivos, tmp_path):
+    resultado = consultas.placar(arquivos | {DRI: b"isto nao e um parquet"} | mew(tmp_path), SIGLAS_4)
+    assert {l.group_id for l in resultado.linhas} == {BLK, MEW}
     texto = avisos(resultado)
     assert "DRI (24269)" in texto and "ilegível" in texto
-    assert resultado.dia == DIA[21]
+    assert resultado.dia == DIA[20]
     # get_object que falha (G2): fora como ilegivel, so com a classe do erro
     s3 = _S3Placar({_chave(g): corpo for g, corpo in arquivos.items()}, falhar_get={_chave(DRI)})
     lido = leitura.ler_carteiras_da_turma(s3, "tcg")
@@ -174,12 +184,12 @@ def test_arquivo_ilegivel_fica_fora_com_aviso(arquivos):
     assert "endpoint-secreto" not in texto and "texto-que-nao-pode-aparecer" not in texto
 
 
-def test_colecao_fora_da_gold_fica_fora(arquivos):
-    sem_dri = {g: s for g, s in SIGLAS.items() if g != DRI}  # DRI fora da dim_colecao (RF-28)
-    resultado = consultas.placar(arquivos, sem_dri)
-    assert {l.group_id for l in resultado.linhas} == {BLK}
+def test_colecao_fora_da_gold_fica_fora(arquivos, tmp_path):
+    sem_dri = {g: s for g, s in SIGLAS_4.items() if g != DRI}  # DRI fora da dim_colecao (RF-28)
+    resultado = consultas.placar(arquivos | mew(tmp_path), sem_dri)
+    assert {l.group_id for l in resultado.linhas} == {BLK, MEW}
     assert "group_id 24269" in avisos(resultado) and "fora da gold" in avisos(resultado)
-    assert resultado.dia == DIA[21]
+    assert resultado.dia == DIA[20]
 
 
 def test_grao_quebrado_fica_fora(tmp_path):
@@ -192,17 +202,73 @@ def test_grao_quebrado_fica_fora(tmp_path):
         "taxa nula": base + [(DIA[20], DRI, "extra", 1000.0, 0.0, None)],
     }
     for nome, dados in casos.items():
-        resultado = consultas.placar({BLK: blk, DRI: parquet(tmp_path, DRI, COMUM, dados)}, SIGLAS)
-        assert {l.group_id for l in resultado.linhas} == {BLK}, nome
+        resultado = consultas.placar({BLK: blk, DRI: parquet(tmp_path, DRI, COMUM, dados)} | mew(tmp_path), SIGLAS_4)
+        assert {l.group_id for l in resultado.linhas} == {BLK, MEW} and resultado.dia == DIA[20], nome
         assert "DRI (24269)" in avisos(resultado) and "grão quebrado" in avisos(resultado), nome
 
 
 def test_arquivo_sem_linhas_fica_fora(arquivos, tmp_path):
     vazio = parquet(tmp_path, DRI, COMUM, [])
-    resultado = consultas.placar(arquivos | {DRI: vazio}, SIGLAS)
-    assert {l.group_id for l in resultado.linhas} == {BLK}
+    resultado = consultas.placar(arquivos | {DRI: vazio} | mew(tmp_path), SIGLAS_4)
+    assert {l.group_id for l in resultado.linhas} == {BLK, MEW}
     assert "DRI (24269)" in avisos(resultado) and "sem linhas" in avisos(resultado)
-    assert resultado.dia == DIA[21]  # o arquivo vazio nao zera o ultimo dia em comum
+    assert resultado.dia == DIA[20]  # o arquivo vazio nao entra no calculo do dia comparado
+
+
+# --- dia comparado (quarto adendo de 2026-11-30 ao RF-49) ---
+
+
+def test_carteira_desatualizada_fica_fora_com_aviso_do_ultimo_dia(tmp_path):
+    arquivos = {
+        BLK: parquet(tmp_path, BLK, COMUM, linhas(BLK, range(10, 22))),
+        MEW: parquet(tmp_path, MEW, COMUM, linhas(MEW, range(10, 21))),  # termina em 20/11
+        DRI: parquet(tmp_path, DRI, COMUM, linhas(DRI, range(10, 16))),  # desatualizada: termina em 15/11
+    }
+    resultado = consultas.placar(arquivos, SIGLAS_4)
+    assert resultado.dia == DIA[20]  # mais recente na 24325 e em pelo menos uma outra (MEW)
+    assert {l.group_id for l in resultado.linhas} == {BLK, MEW}
+    propria = {(l.group_id, l.carteira): l for l in resultado.linhas}[(BLK, "propria")]
+    assert propria.retorno_sem_taxa == pytest.approx(retorno(BLK, "propria", 0.0, 20))
+    texto = avisos(resultado)
+    assert "DRI (24269)" in texto and "último dia 15/11/2026" in texto
+    # com outra colecao em 21/11, o dia comparado passa a 21/11 e a MEW (ate 20/11) tambem sai, com aviso
+    arquivos[XYZ] = parquet(tmp_path, XYZ, COMUM, linhas(XYZ, range(19, 22)))
+    resultado = consultas.placar(arquivos, SIGLAS_4)
+    assert resultado.dia == DIA[21]
+    assert {l.group_id for l in resultado.linhas} == {BLK, XYZ}
+    texto = avisos(resultado)
+    assert "MEW (23237)" in texto and "último dia 20/11/2026" in texto
+    assert "DRI (24269)" in texto and "último dia 15/11/2026" in texto
+
+
+def test_nenhuma_outra_carteira_com_dia_em_comum(tmp_path):
+    blk = parquet(tmp_path, BLK, COMUM, linhas(BLK, range(17, 22)))
+    dri = parquet(tmp_path, DRI, COMUM, linhas(DRI, range(10, 13)))
+    for arquivos in ({BLK: blk, DRI: dri}, {BLK: blk}):
+        resultado = consultas.placar(arquivos, SIGLAS)
+        assert resultado.dia is None and resultado.linhas == [], set(arquivos)
+        assert "sem dia em comum" in avisos(resultado), set(arquivos)
+    assert "último dia 12/11/2026" in avisos(consultas.placar({BLK: blk, DRI: dri}, SIGLAS))
+
+
+def test_carteira_da_24325_fora_do_placar(tmp_path):
+    outras = {
+        DRI: parquet(tmp_path, DRI, COMUM, linhas(DRI, range(17, 21))),
+        MEW: parquet(tmp_path, MEW, COMUM, linhas(MEW, range(17, 21))),
+    }
+    casos = {
+        "ilegível": ({BLK: b"isto nao e um parquet"}, SIGLAS_4),
+        "sem linhas": ({BLK: parquet(tmp_path, BLK, COMUM, [])}, SIGLAS_4),
+        "fora do contrato": ({BLK: parquet(tmp_path, BLK, COMUM[:5] + (("taxa_venda", "FLOAT"),),
+                                           linhas(BLK, range(17, 21)))}, SIGLAS_4),
+        "fora da gold": ({BLK: parquet(tmp_path, BLK, COMUM, linhas(BLK, range(17, 21)))},
+                         {g: s for g, s in SIGLAS_4.items() if g != BLK}),
+        "sem arquivo": ({}, SIGLAS_4),
+    }
+    for nome, (blk, siglas) in casos.items():
+        resultado = consultas.placar(outras | blk, siglas)
+        assert resultado.dia is None and resultado.linhas == [], nome  # aviso e nenhuma tabela
+        assert "sem dia em comum" in avisos(resultado), nome
 
 
 # --- leitura (G1, G2) [RF-49, RNF-06] ---
@@ -323,7 +389,7 @@ def test_24325_destacada(app):
     assert "font-weight" in str(elemento.proto)  # linha em negrito pelo Styler
     avisos_pagina = " ".join(str(w.value) for w in at.warning)
     assert "aviso da leitura" in avisos_pagina and "XYZ (24380)" in avisos_pagina
-    assert "Último dia em comum: 20/11/2026" in " ".join(str(c.value) for c in at.caption)
+    assert "Dia comparado: 20/11/2026" in " ".join(str(c.value) for c in at.caption)
 
 
 def test_falha_na_listagem_so_no_placar(gold, monkeypatch):
