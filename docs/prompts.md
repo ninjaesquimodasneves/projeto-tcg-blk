@@ -6292,3 +6292,66 @@ Plano da T-53 aprovado, e as regras G1 a G9 como você propôs. G7 é só aprese
 
 ### Decisão humana
 Regras encontradas no plano da T-53 escritas no RF-49 antes do código: chaves fora do padrão ignoradas com aviso; falha na listagem afeta só a seção do placar, e arquivo ilegível fica fora com aviso; grão quebrado e arquivo sem linhas ficam fora; comparação no último dia em comum, com e sem taxa de venda, sem recalcular; nomes das carteiras como gravados por cada aluno. Ordem e destaque da 24325 decididos como apresentação. conftest.py, testes extras e RF-27 acrescentados à T-53.
+
+## 2026-11-30 — Etapa: implementação da T-53 (placar da turma)
+
+O pedido original da T-53 (prompt 1) e a aprovação do plano com as regras G1 a G9 (prompt 2) estão na entrada "terceiro adendo de 2026-11-30 ao RF-49 (plano da T-53)".
+
+### Prompt 3 (literal)
+
+```text
+Spec e tasks commitados (42c359a). Pode implementar a T-53 conforme o plano aprovado, com as regras G1 a G6 do adendo de 2026-11-30 ao RF-49, a apresentação da G7 e o conftest.py da G8. Responda em português e mantenha o registro em português. Se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele. Ao final, mostre a saída do pytest antes e depois, com a última linha da suíte inteira, e um resumo de até cinco linhas com a mensagem de commit proposta. Não acesse o bucket real e não abra o dashboard. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- Os 13 testes da lista da T-53 foram escritos primeiro, com carteiras sintéticas de três group_id:
+  - 24325 (BLK), de 17/11 a 21/11, com as três colunas extras desta coleção;
+  - 24269 (DRI), de 17/11 a 20/11, com uma coluna extra própria;
+  - 24380 (XYZ), com taxa_venda FLOAT, fora do contrato.
+  
+  O último dia em comum esperado é 20/11.
+- O `tests/unidade/conftest.py` (G8) troca `leitura.baixar_placar_da_turma` por um placar vazio em todos os testes de unidade; a função original fica disponível pela fixture `baixar_placar_original`.
+- **Implementação:**
+  - `ler_carteiras_da_turma`, `group_id_da_chave_carteira`, `baixar_placar_da_turma` e `LeituraPlacar` em `src/painel/leitura.py`, reaproveitando `_listar`, `_INTEIRO_SIMPLES` e `_PREFIXO_GRUPO` de `gold.leitura` sem mudar esse arquivo;
+  - `placar`, `LinhaPlacar`, `ResultadoPlacar` e `CONTRATO_COMUM_CARTEIRA` em `src/painel/consultas.py`, reaproveitando `silver.parquet.ler_esquema`, `gold.leitura._group_id_diferente` e `colecoes_p3`;
+  - seção "Placar da turma" em `dashboard/app.py`, depois das carteiras, com cache próprio.
+- **Ajustes durante a implementação:**
+  - o caso do `get_object` que falha ficou dentro de test_arquivo_ilegivel_fica_fora_com_aviso, para manter os 13 testes da lista;
+  - o aviso da chave fora do padrão passou a "Placar: chave fora do padrão ignorada: <chave>", porque o teste procura o trecho em minúsculas (ajuste no código, não no teste).
+- Nenhum teste existente quebrou ou mudou. Não houve acesso ao bucket, o dashboard não foi aberto e o `.env` não foi lido.
+
+### Saída dos testes
+Antes de qualquer mudança (`pytest -q`):
+```text
+627 passed in 100.78s (0:01:40)
+```
+
+Testes da T-53 antes do código (`pytest tests/unidade/test_painel_placar.py -q`, linhas de erro agrupadas):
+```text
+      8 E       AttributeError: module 'painel.consultas' has no attribute 'placar'
+      2 E       AttributeError: module 'painel.leitura' has no attribute 'ler_carteiras_da_turma'
+      1 E           AttributeError: module 'painel.consultas' has no attribute 'placar'
+      1 E       ValueError: not enough values to unpack (expected 1, got 0)
+      1 E       AssertionError: assert ('gold_turma/carteira/' in '')
+      1 13 failed in 4.05s
+```
+
+Depois:
+```text
+pytest tests/unidade/test_painel_placar.py -q: 13 passed in 5.33s
+pytest -m "not integracao and not vcr" -q: 613 passed, 27 deselected in 81.74s (0:01:21)
+tests/unidade/test_painel_base.py, test_painel_p1.py a test_painel_p5.py e test_painel_carteira.py: 66 passed in 21.90s
+pytest -q: 640 passed in 104.98s (0:01:44)
+```
+
+### Arquivos gerados
+- `tests/unidade/test_painel_placar.py`
+- `tests/unidade/conftest.py` (placar vazio em todos os testes de unidade, regra G8)
+- `src/painel/leitura.py` (`ler_carteiras_da_turma`, `group_id_da_chave_carteira`, `baixar_placar_da_turma` e `LeituraPlacar`)
+- `src/painel/consultas.py` (`placar`, `LinhaPlacar`, `ResultadoPlacar` e `CONTRATO_COMUM_CARTEIRA`)
+- `dashboard/app.py` (seção do placar da turma)
+- `specs/tasks.md` (T-53 concluída, nota e rastreabilidade do RF-27, do RF-49 e do RNF-06)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Plano aprovado. Placar da turma lendo gold_turma/carteira/ de todos os group_id só com list e get, numa leitura separada da gold, com o contrato comum conferido por DESCRIBE com hive desligado e o group_id do arquivo contra o do caminho; arquivos fora do contrato, ilegíveis, com grão quebrado, sem linhas ou de coleção fora da gold ficam fora com aviso, sem derrubar a página. Comparação no último dia em comum, com e sem taxa de venda, sem recalcular, com a 24325 destacada. conftest.py protege os testes anteriores sem alterá-los. Testes falharam antes pelo motivo esperado e passaram depois.

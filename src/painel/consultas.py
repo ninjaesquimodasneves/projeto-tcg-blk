@@ -31,6 +31,13 @@ Nenhuma funcao aqui usa Streamlit: a pagina so exibe o que estas funcoes devolve
   reais, sem recalcular nada; uma taxa_venda por vez; marca de preco carregado quando dias_preco_carregado(D)
   e maior que o do dia anterior da mesma carteira e taxa_venda, ou, em d0, maior que zero; metricas do ultimo
   dia do carteira.parquet como estao gravadas. Ordem das carteiras: gold.carteira.CARTEIRAS (regra F).
+- Placar da turma (RF-49, terceiro adendo de 2026-11-30): cada carteira.parquet conferido como no RF-27
+  (DESCRIBE com hive_partitioning desligado, contrato comum de seis colunas do RF-48 com nome e tipo exatos e
+  extras aceitas, group_id do arquivo igual ao do caminho, nulo conta como diferente); fora do placar, com
+  aviso: colecao fora da gold (RF-28), arquivo ilegivel, fora do contrato, grao quebrado e sem linhas.
+  Ultimo dia em comum entre os arquivos que ficaram; retorno_acumulado gravado com taxa_venda 0 e 0,15
+  (tolerancia de 1e-9), sem recalcular. Ordem: a 24325 primeiro, depois por group_id; carteiras de
+  CARTEIRAS primeiro e as outras em ordem alfabetica (G7, so apresentacao).
 """
 
 import math
@@ -44,7 +51,10 @@ from pathlib import Path
 import duckdb
 
 from gold.carteira import CARTEIRAS
+from gold.contrato import CONTRATO_CARTEIRA
+from gold.leitura import _group_id_diferente
 from gold.decomposicao import decompor
+from silver.parquet import ler_esquema
 
 COLUNA_PRECO = {"brl": "market_price_brl", "usd": "market_price_usd"}
 
@@ -714,3 +724,128 @@ def metricas_carteira(con, taxa_venda: float) -> list[MetricaCarteira]:
         ORDER BY {_ordem_carteira()}, carteira
     """
     return [MetricaCarteira(*linha) for linha in con.execute(sql, [taxa_venda, taxa_venda]).fetchall()]
+
+
+# --- Placar da turma (RF-27, RF-49; terceiro adendo de 2026-11-30) ---
+
+CONTRATO_COMUM_CARTEIRA = CONTRATO_CARTEIRA["carteira"][:6]  # as seis colunas do contrato comum (RF-48)
+GROUP_ID_PROPRIO = 24325
+TAXA_SEM, TAXA_COM = 0.0, 0.15  # 0,15: hipotese, validacao pendente (ADR 0004)
+TOLERANCIA_TAXA = 1e-9
+
+
+@dataclass(frozen=True)
+class LinhaPlacar:
+    group_id: int
+    sigla: str
+    carteira: str
+    retorno_sem_taxa: float | None
+    retorno_com_taxa: float | None
+
+
+@dataclass(frozen=True)
+class ResultadoPlacar:
+    dia: date | None
+    linhas: list[LinhaPlacar]
+    avisos: list[str]
+
+
+def _motivo_fora(caminho: Path, group_id: int) -> str | None:
+    """Motivo para o arquivo ficar fora do placar, ou None se ele entra (RF-27; G2 a G4)."""
+    try:
+        lido = dict(ler_esquema(caminho))
+        divergencias = [
+            f"coluna {nome} (esperado {tipo}, encontrado {lido.get(nome) or 'ausente'})"
+            for nome, tipo in CONTRATO_COMUM_CARTEIRA
+            if lido.get(nome) != tipo
+        ]
+        if divergencias:
+            return "fora do contrato: " + "; ".join(divergencias)
+        if _group_id_diferente(caminho, group_id):
+            return "fora do contrato: group_id do arquivo diferente do caminho ou nulo"
+        con = duckdb.connect()
+        try:
+            [(linhas, nulos, repetidas)] = con.execute(
+                """
+                SELECT count(*),
+                       count(*) FILTER (WHERE data IS NULL OR carteira IS NULL OR taxa_venda IS NULL),
+                       count(*) - count(DISTINCT (data, carteira, taxa_venda))
+                FROM read_parquet(?, hive_partitioning = false)
+                """,
+                [str(caminho)],
+            ).fetchall()
+        finally:
+            con.close()
+    except Exception as erro:  # Parquet que o DuckDB nao le
+        return f"arquivo ilegível ({type(erro).__name__})"
+    if nulos or repetidas:
+        return "grão quebrado (linha repetida em data, carteira e taxa_venda, ou um desses campos nulo)"
+    if linhas == 0:
+        return "sem linhas"
+    return None
+
+
+def _ordem_carteiras(nomes: Iterable[str]) -> list[str]:
+    nomes = set(nomes)
+    return [c for c in CARTEIRAS if c in nomes] + sorted(nomes - set(CARTEIRAS))
+
+
+def placar(arquivos: Mapping[int, bytes], colecoes: Mapping[int, str]) -> ResultadoPlacar:
+    """Retorno acumulado por colecao e carteira no ultimo dia em comum, sem e com taxa (RF-49).
+
+    arquivos: group_id do caminho -> bytes do carteira.parquet; colecoes: group_id -> sigla da dim_colecao.
+    """
+    ordem = sorted(arquivos, key=lambda g: (g != GROUP_ID_PROPRIO, g))
+    rotulo = {g: f"{colecoes[g]} ({g})" if g in colecoes else f"group_id {g}" for g in ordem}
+    avisos: list[str] = []
+    con = duckdb.connect()
+    try:
+        with tempfile.TemporaryDirectory() as diretorio:
+            aprovados = []
+            for g in ordem:
+                if g not in colecoes:
+                    avisos.append(f"{rotulo[g]}: coleção fora da gold (RF-28); fora do placar.")
+                    continue
+                caminho = Path(diretorio) / "gold_turma" / "carteira" / f"group_id={g}" / "carteira.parquet"
+                caminho.parent.mkdir(parents=True)
+                caminho.write_bytes(arquivos[g])
+                motivo = _motivo_fora(caminho, g)
+                if motivo:
+                    avisos.append(f"{rotulo[g]}: {motivo}; fora do placar.")
+                    continue
+                aprovados.append(g)
+                con.execute(
+                    f"CREATE TABLE placar_{g} AS SELECT data, carteira, retorno_acumulado, taxa_venda "
+                    "FROM read_parquet(?, hive_partitioning = false)",
+                    [str(caminho)],
+                )
+        if not aprovados:
+            avisos.append("Placar sem dia em comum: nenhum carteira.parquet dentro do contrato.")
+            return ResultadoPlacar(dia=None, linhas=[], avisos=avisos)
+        datas = None
+        for g in aprovados:
+            deste = {d for (d,) in con.execute(f"SELECT DISTINCT data FROM placar_{g}").fetchall()}
+            datas = deste if datas is None else datas & deste
+        if not datas:
+            avisos.append("Placar sem dia em comum entre " + ", ".join(rotulo[g] for g in aprovados) + ".")
+            return ResultadoPlacar(dia=None, linhas=[], avisos=avisos)
+        dia = max(datas)
+        linhas: list[LinhaPlacar] = []
+        for g in aprovados:
+            por_taxa: dict[str, dict[float, float | None]] = {}
+            for carteira, taxa, valor in con.execute(
+                f"SELECT carteira, taxa_venda, retorno_acumulado FROM placar_{g} WHERE data = ?", [dia]
+            ).fetchall():
+                for alvo in (TAXA_SEM, TAXA_COM):
+                    if abs(taxa - alvo) <= TOLERANCIA_TAXA:  # outras taxas nao entram (G5)
+                        por_taxa.setdefault(carteira, {})[alvo] = valor
+            vazias = []
+            for carteira in _ordem_carteiras(por_taxa):
+                sem, com = por_taxa[carteira].get(TAXA_SEM), por_taxa[carteira].get(TAXA_COM)
+                vazias += [f"{carteira} {nome}" for nome, v in (("sem taxa", sem), ("com taxa de 15%", com)) if v is None]
+                linhas.append(LinhaPlacar(g, colecoes[g], carteira, sem, com))
+            if vazias:
+                avisos.append(f"{rotulo[g]}: sem retorno em {dia:%d/%m/%Y} para " + ", ".join(vazias) + ".")
+        return ResultadoPlacar(dia=dia, linhas=linhas, avisos=avisos)
+    finally:
+        con.close()

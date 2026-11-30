@@ -1,8 +1,9 @@
-"""Dashboard da colecao BLK (groupId 24325): base com aviso, chave reais/dolar e filtro [RF-36, RF-38, RF-46, RF-47].
+"""Dashboard da colecao BLK (groupId 24325): base com aviso, chave reais/dolar e filtro [RF-36, RF-38, RF-46, RF-47, RF-49].
 
 Abrir (so local, credenciais do ambiente): PYTHONPATH=src streamlit run dashboard/app.py
 A pagina so exibe: a leitura da gold publicada esta em painel.leitura (so get_object) e as contas em
-painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51; carteiras na T-52.
+painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51; carteiras na T-52; placar da turma na T-53
+(lido por painel.leitura.baixar_placar_da_turma, com cache proprio, para uma falha nele nao derrubar a pagina).
 """
 
 import altair as alt
@@ -10,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from gold.carteira import CARTEIRAS, TAXAS_VENDA
+from gold.leitura import ErroListagemSilver
 from painel import consultas, leitura
 
 GROUP_ID = 24325
@@ -43,6 +45,11 @@ NOTA_CARTEIRAS = (
 @st.cache_data(ttl=TTL_CACHE_S, show_spinner="Lendo a gold publicada...")
 def _gold_publicada() -> dict[str, bytes]:
     return leitura.baixar_gold_publicada()
+
+
+@st.cache_data(ttl=TTL_CACHE_S, show_spinner="Lendo as carteiras da turma...")
+def _placar_da_turma() -> leitura.LeituraPlacar:
+    return leitura.baixar_placar_da_turma()
 
 
 st.set_page_config(page_title="Coleção BLK", layout="wide")
@@ -451,4 +458,53 @@ st.dataframe(
     },
 )
 st.info(NOTA_CARTEIRAS)
+
+# --- Placar da turma (RF-49; terceiro adendo de 2026-11-30): so leitura dos carteira.parquet da turma ---
+st.header("Placar da turma")
+st.caption(
+    "Retorno acumulado de cada carteira, por coleção, no último dia em comum entre os carteira.parquet que "
+    "estão no contrato comum (gold_turma/carteira/group_id=<id>/carteira.parquet), sem taxa de venda (0%) e "
+    "com taxa de venda de 15% (hipótese, validação pendente; ADR 0004), como gravado em cada arquivo. "
+    "A chave em dólar e o filtro de preço mínimo não se aplicam ao placar."
+)
+siglas = {c.group_id: c.sigla for c in consultas.colecoes_p3(con)}
+try:
+    leitura_placar = _placar_da_turma()
+except ErroListagemSilver as erro:  # a mensagem traz so o prefixo e a classe do erro (G2)
+    st.error(f"Placar indisponível: {erro}")
+except Exception as erro:  # so a classe do erro, nunca o texto
+    st.error(f"Placar indisponível: {type(erro).__name__}")
+else:
+    resultado_placar = consultas.placar(leitura_placar.arquivos, siglas)
+    for aviso in [*leitura_placar.avisos, *resultado_placar.avisos]:
+        st.warning(aviso)
+    if resultado_placar.dia is not None:
+        st.caption(f"Último dia em comum: {resultado_placar.dia:%d/%m/%Y}. A linha em destaque é desta coleção.")
+        coluna_com_taxa = "Retorno com taxa de 15% (hipótese, validação pendente; ADR 0004)"
+        tabela_placar = pd.DataFrame(
+            [
+                {
+                    "Coleção": f"{l.sigla} ({l.group_id})"
+                    + (" — esta coleção" if l.group_id == consultas.GROUP_ID_PROPRIO else ""),
+                    "Carteira": l.carteira,
+                    "Retorno sem taxa (0%)": l.retorno_sem_taxa,
+                    coluna_com_taxa: l.retorno_com_taxa,
+                }
+                for l in resultado_placar.linhas
+            ],
+            columns=["Coleção", "Carteira", "Retorno sem taxa (0%)", coluna_com_taxa],
+        )
+        for coluna_placar in ("Retorno sem taxa (0%)", coluna_com_taxa):
+            tabela_placar[coluna_placar] = tabela_placar[coluna_placar].astype("Float64")
+        destaque = "font-weight: bold; background-color: rgba(250, 202, 43, 0.25)"
+        st.dataframe(
+            tabela_placar.style.apply(
+                lambda linha: [destaque if "esta coleção" in linha["Coleção"] else ""] * len(linha), axis=1
+            ),
+            hide_index=True,
+            column_config={
+                nome: st.column_config.NumberColumn(nome, format="percent")
+                for nome in ("Retorno sem taxa (0%)", coluna_com_taxa)
+            },
+        )
 con.close()
