@@ -475,11 +475,14 @@ Comando base da gold: `PYTHONPATH=src python -m gold`. Dashboard: `PYTHONPATH=sr
 - Nota (2026-11-30, testes de tarefas anteriores alterados com aprovação da aluna): com a regra A, a página passou a ler a carteira, e 14 testes AppTest de `tests/unidade/test_painel_base.py` e de `test_painel_p1.py` a `test_painel_p5.py` falharam com `CatalogException` (tabela carteira inexistente), porque a gold sintética só trazia as seis tabelas. Pela opção 1 aprovada pela aluna, `gravar_gold` em `tests/unidade/gold_sintetica.py` passou a devolver também um carteira.parquet vazio com o contrato de `CONTRATO_CARTEIRA`, e test_leitura_da_gold_so_com_get em `tests/unidade/test_painel_base.py` passou a comparar só as seis tabelas da gold (o substituto do S3 só aceita chaves da gold), sem mudar nenhuma outra asserção. Os arquivos de teste da P1 à P5 não mudaram.
 
 ## T-53 Placar da turma
-- Requisitos: RF-49
-- Arquivos: `src/painel/leitura.py`, `src/painel/consultas.py`, `dashboard/app.py`, `tests/unidade/test_painel_placar.py`
-- Teste: test_tres_arquivos_um_fora_do_contrato_fica_fora_com_aviso; test_ultimo_dia_em_comum; test_com_e_sem_taxa; test_group_id_do_arquivo_com_hive_desligado
+- Requisitos: RF-27, RF-49
+- Arquivos: `src/painel/leitura.py`, `src/painel/consultas.py`, `dashboard/app.py`, `tests/unidade/test_painel_placar.py`, `tests/unidade/conftest.py`
+- Teste: test_tres_arquivos_um_fora_do_contrato_fica_fora_com_aviso; test_ultimo_dia_em_comum; test_com_e_sem_taxa; test_group_id_do_arquivo_com_hive_desligado; test_leitura_do_placar_so_com_list_e_get; test_colunas_extras_aceitas; test_arquivo_ilegivel_fica_fora_com_aviso; test_chave_fora_do_padrao_ignorada_com_aviso; test_colecao_fora_da_gold_fica_fora; test_grao_quebrado_fica_fora; test_arquivo_sem_linhas_fica_fora; test_falha_na_listagem_so_no_placar (AppTest); test_24325_destacada (AppTest) (terceiro adendo de 2026-11-30 ao RF-49)
 - Comando: pytest tests/unidade/test_painel_placar.py -q && pytest -m "not integracao and not vcr" -q
 - Depende de: T-52
+- Nota (2026-11-30, regra G9 do plano aprovada pela aluna): o RF-27 entrou nos requisitos porque o placar confere cada arquivo como no RF-27 (DESCRIBE com hive_partitioning desligado, nome e tipo exatos, extras aceitas e group_id do arquivo igual ao do caminho). A leitura reaproveita `gold.leitura._listar` e `gold.leitura._group_id_diferente` (T-29) e `silver.parquet.ler_esquema`, sem mudar esses arquivos. Os nove testes extras cobrem as regras G1 a G6 do terceiro adendo de 2026-11-30 ao RF-49, a coleção fora da gold (RF-28) e o destaque da 24325.
+- Nota (2026-11-30, regra G8 do plano aprovada pela aluna): `tests/unidade/conftest.py` entrou na lista com uma fixture autouse que troca `leitura.baixar_placar_da_turma` por um placar vazio em todos os testes de unidade. O placar é lido por uma função separada de `baixar_gold_publicada`, com cache próprio, para uma falha nos arquivos dos colegas não derrubar a página; sem a fixture, os AppTests da T-46 à T-52, que substituem só `baixar_gold_publicada`, carregariam a configuração do ambiente e tentariam ler o bucket. Nenhum arquivo de teste existente muda.
+- Nota (2026-11-30, regra G7): a ordem das linhas (a 24325 primeiro, depois as outras coleções por group_id crescente), a ordem das carteiras (as da regra F da T-52 primeiro, depois as outras em ordem alfabética) e o destaque da 24325 (rótulo "— esta coleção" e linha em negrito) são só apresentação, aprovada pela aluna, sem regra na spec.
 
 ## T-54 Conferência visual do dashboard e evidência
 - Requisitos: RF-38, RF-46

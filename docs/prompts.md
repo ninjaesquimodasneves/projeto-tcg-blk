@@ -6210,3 +6210,85 @@ pytest -q: 627 passed in 98.07s (0:01:38)
 
 ### Decisão humana
 Plano aprovado. Painel da carteira lendo o carteira.parquet publicado na mesma leitura com cache da gold, só com get, sem recalcular a carteira: valor diário das cinco carteiras em reais, seletor da taxa de venda com 15% como padrão, métricas do último dia e marca dos dias com preço carregado (20/11 na propria com os dados reais); nota sobre selado e cesta_raras em caixa, com a fonte das ADRs. Construtor da gold sintética passou a incluir uma carteira vazia, e o teste de leitura da T-46 passou a conferir só as seis tabelas da gold, porque a página agora lê também a carteira; nenhuma asserção das perguntas mudou. .vscode/ acrescentado ao .gitignore. Testes falharam antes pelo motivo esperado e passaram depois.
+## 2026-11-30 — Etapa: terceiro adendo de 2026-11-30 ao RF-49 (plano da T-53)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de dados Python que constrói dashboards testáveis, com a lógica separada da interface. Pratica desenvolvimento orientado a testes, executa uma única tarefa, prova com a saída real do terminal e para.
+
+[R] Pedido
+Implemente somente a tarefa T-53 de specs/tasks.md (placar da turma, RF-49). Responda em português e mantenha em português o registro em docs/prompts.md e as notas em specs/tasks.md. Siga esta ordem:
+1. mostre o plano: como o placar lista e lê os carteira.parquet de todos os group_id em gold_turma/carteira/ (só leitura), como confere o contrato comum de cada arquivo (DESCRIBE com hive_partitioning desligado, como no RF-27), o que acontece com o arquivo de um colega fora do contrato ou ilegível, qual dia e qual taxa de venda o placar compara, o que é exibido e em que ordem, e o comando de verificação. Se o plano precisar de alguma regra que ainda não está escrita na spec, liste essas regras numa seção separada "Regras fora da spec" e espere minha decisão, sem implementá-las; espere minha confirmação;
+2. escreva primeiro os testes da tarefa, rode e mostre que falham pelo motivo esperado;
+3. implemente o mínimo para os testes passarem;
+4. rode a verificação da tarefa e o pytest inteiro e mostre a saída real;
+5. marque a T-53 como concluída em specs/tasks.md, acrescente este prompt em docs/prompts.md e proponha a mensagem de commit.
+
+[E] Exemplos
+Casos que os testes precisam cobrir (carteiras sintéticas de três group_id, sem rede):
+  o placar lê só gold_turma/carteira/*/carteira.parquet, só com list e get, sem put, delete nem copy;
+  arquivo de colega com o contrato comum entra; arquivo fora do contrato ou ilegível fica fora, com aviso, sem derrubar a página;
+  a carteira da 24325 aparece destacada;
+  o placar compara as carteiras no mesmo dia e com a mesma taxa de venda, conforme o plano;
+  colunas extras de outros alunos são aceitas, como no contrato.
+Commit proposto: feat(T-53): placar da turma [RF-27, RF-49]
+
+[A] Ajustes
+- Faça só a T-53; a conferência visual com a gold real é da T-54.
+- Reaproveite a leitura com conferência de contrato da T-29, a leitura e as consultas do painel; nada de reimplementar.
+- Testes sem rede e sem o bucket real; se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele.
+- Siga o RF-27, o RF-49 e o contrato comum da carteira ao pé da letra; regras novas só depois da minha decisão.
+- Não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+- Se a verificação falhar, tente corrigir no máximo duas vezes; depois disso, pare e explique.
+- Não declare sucesso sem mostrar a saída do comando.
+
+[T] Tipo de saída
+Os arquivos da tarefa, a saída do pytest antes e depois e um resumo de até cinco linhas com a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, specs/spec.md, specs/tasks.md, src/gold/leitura.py, src/gold/contrato.py, src/painel/ e dashboard/app.py antes de começar. Pare ao final da tarefa.
+```
+
+### Prompt 2 (literal)
+
+```text
+Plano da T-53 aprovado, e as regras G1 a G9 como você propôs. G7 é só apresentação, sem spec. Antes do código, escreva as regras G1 a G6 como adendo de 2026-11-30 ao RF-49 em specs/spec.md e aplique a G8 e a G9 em specs/tasks.md (conftest.py e os nove testes extras na lista da T-53, e o RF-27 nos requisitos dela). Acrescente esta mudança em docs/prompts.md, em português, e pare, sem criar código. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- O prompt 1 pedia a T-53 inteira, mas nesta etapa saiu só o plano, com nove "Regras fora da spec" (G1 a G9). O prompt 2 aprovou o plano e todas as regras; a G7 fica só como apresentação.
+- **Achados da leitura que moldaram o plano:**
+  - `gold.leitura.group_id_da_chave` só aceita chaves de silver/, então o padrão da chave da carteira é conferido no painel, com o mesmo critério de inteiro simples da T-29; `_listar` e `_group_id_diferente` são reaproveitadas sem mudar `src/gold/leitura.py`;
+  - `comparar_esquema_gold("carteira", ...)` exige as nove colunas desta coleção; o contrato comum dos colegas é só o das seis colunas do RF-48;
+  - o RF-28 já tira do placar a coleção fora da gold, então um arquivo de group_id ausente da dim_colecao fica fora, com aviso, sem regra nova;
+  - os AppTests da T-46 à T-52 substituem só `leitura.baixar_gold_publicada`; uma função de leitura do placar sem substituto carregaria a configuração do ambiente nesses testes (regra G8).
+- **Plano aprovado:**
+  - `ler_carteiras_da_turma(s3, bucket)` e `baixar_placar_da_turma()` em `src/painel/leitura.py`, só com list e get, com cache próprio no dashboard;
+  - `placar(arquivos, colecoes)` em `src/painel/consultas.py`, com DESCRIBE com hive_partitioning desligado, contrato comum de seis colunas, group_id do arquivo igual ao do caminho, último dia em comum e retorno_acumulado com taxa 0 e 0,15, sem recalcular;
+  - seção "Placar da turma" depois das carteiras: legenda, avisos e tabela por coleção e carteira, com a 24325 destacada.
+- O adendo se chama "terceiro adendo de 2026-11-30", porque o RF-43 e o RF-46/RF-47 já receberam adendos nesta data.
+- **No RF-49 entraram:**
+  - G1: chaves fora do padrão ignoradas, com aviso, sem tirar coleção;
+  - o contrato comum de seis colunas, com extras aceitas e sem exigir as extras desta coleção (parte do plano, escrita junto com as regras);
+  - G2: falha na listagem só na seção do placar, com o prefixo e a classe do erro; arquivo ilegível fora, com aviso;
+  - G3: grão quebrado fora, com aviso;
+  - G4: arquivo sem linhas fora do placar e do último dia em comum; sem dia em comum, aviso e nenhuma tabela;
+  - G5: taxas 0 e 0,15 com tolerância de 1e-9, outras taxas fora, célula vazia com aviso;
+  - G6: nomes das carteiras como gravados em cada arquivo, retorno sem recalcular.
+  
+  Entraram também o motivo e os testes na Verificação. O cabeçalho da spec cita o adendo.
+- **Em `specs/tasks.md`:**
+  - a T-53 ganhou o RF-27 nos requisitos (G9), `tests/unidade/conftest.py` na lista de arquivos (G8) e os nove testes extras;
+  - três notas registram o reaproveitamento e a G9, a fixture da G8 e a apresentação da G7.
+- Nenhum código foi criado. A T-53 (testes e código) continua pendente até o commit desta mudança.
+
+### Arquivos gerados
+- `specs/spec.md` (terceiro adendo de 2026-11-30 ao RF-49 e menção no cabeçalho)
+- `specs/tasks.md` (requisitos, lista de arquivos e de testes e notas da T-53)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Regras encontradas no plano da T-53 escritas no RF-49 antes do código: chaves fora do padrão ignoradas com aviso; falha na listagem afeta só a seção do placar, e arquivo ilegível fica fora com aviso; grão quebrado e arquivo sem linhas ficam fora; comparação no último dia em comum, com e sem taxa de venda, sem recalcular; nomes das carteiras como gravados por cada aluno. Ordem e destaque da 24325 decididos como apresentação. conftest.py, testes extras e RF-27 acrescentados à T-53.
