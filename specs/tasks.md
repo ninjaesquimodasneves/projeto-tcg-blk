@@ -465,10 +465,12 @@ Comando base da gold: `PYTHONPATH=src python -m gold`. Dashboard: `PYTHONPATH=sr
 
 ## T-52 Painel da carteira
 - Requisitos: RF-46, RF-47
-- Arquivos: `src/painel/consultas.py`, `dashboard/app.py`, `tests/unidade/test_painel_carteira.py`
-- Teste: test_series_das_cinco_carteiras_com_e_sem_taxa; test_metricas_exibidas; test_dias_com_preco_carregado_marcados (AppTest)
+- Arquivos: `src/painel/leitura.py`, `src/painel/consultas.py`, `dashboard/app.py`, `tests/unidade/test_painel_carteira.py`, `.gitignore` (linha `.vscode/`)
+- Teste: test_series_das_cinco_carteiras_com_e_sem_taxa; test_metricas_exibidas; test_dias_com_preco_carregado_marcados (AppTest); test_marca_so_no_dia_em_que_a_contagem_aumenta; test_escolha_da_taxa_visivel (AppTest); test_nota_selado_e_cesta_raras_em_caixa (AppTest); test_leitura_da_carteira_so_com_get (segundo adendo de 2026-11-30 ao RF-46 e ao RF-47)
 - Comando: pytest tests/unidade/test_painel_carteira.py -q
 - Depende de: T-51
+- Nota (2026-11-30, regra A do plano aprovada pela aluna): `src/painel/leitura.py` entrou na lista porque o painel precisa ler o `carteira.parquet` (`gold.contrato.CHAVE_CARTEIRA`). Entra `ler_carteira(s3, bucket)`, com um único `get_object`, e `baixar_gold_publicada()` passa a devolver as seis tabelas da gold mais `"carteira"`, na mesma leitura com cache da T-46. `ler_gold` não muda, e test_leitura_da_gold_so_com_get continua valendo. Uma falha ao ler a carteira segue o adendo de 2026-11-27 ao RF-38 (só a classe do erro, e a página para), porque a gold e a carteira saem na mesma publicação (RF-50). A leitura não passa por uma segunda função, porque os testes da P1 à P5 substituem só `leitura.baixar_gold_publicada` e uma função sem substituto carregaria a configuração do ambiente.
+- Nota (2026-11-30): os quatro testes extras cobrem os exemplos do pedido da T-52 e as regras B a E do segundo adendo de 2026-11-30 ao RF-46 e ao RF-47. A ordem das carteiras (selado, cesta_raras, propria, dolar e cdi) nas legendas e nas tabelas é só apresentação, aprovada pela aluna, sem regra na spec (regra F).
 
 ## T-53 Placar da turma
 - Requisitos: RF-49

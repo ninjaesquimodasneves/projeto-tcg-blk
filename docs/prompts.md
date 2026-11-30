@@ -6052,3 +6052,85 @@ pytest -q: 620 passed in 99.77s (0:01:39)
 
 ### Decisão humana
 Plano aprovado. P5 como consulta pura, por par: cartas da turma acima de US$ 5 no primeiro dia de cada coleção, dentro do filtro de preço mínimo; retorno acumulado e volatilidade (desvio-padrão amostral dos retornos diários simples) na moeda da chave, sem retorno nos dias sem preço; mínimo de 5 retornos como hipótese, com a contagem das cartas fora e aviso por coleção. Dispersão com uma cor por coleção e tabela com imagem e link. Code Card mantido, conforme o RF-38. Testes falharam antes pelo motivo esperado e passaram depois.
+## 2026-11-30 — Etapa: segundo adendo de 2026-11-30 ao RF-46 e ao RF-47 (plano da T-52)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de dados Python que constrói dashboards testáveis, com a lógica separada da interface. Pratica desenvolvimento orientado a testes, executa uma única tarefa, prova com a saída real do terminal e para.
+
+[R] Pedido
+Implemente somente a tarefa T-52 de specs/tasks.md (painel da carteira: séries, métricas e marca de preço carregado, RF-46 e RF-47). Siga esta ordem:
+1. mostre o plano: como o painel lê o carteira.parquet publicado (só leitura, mesma leitura com cache da T-46), as funções puras de consulta, o gráfico do valor das cinco carteiras por dia, como a taxa de venda (0 e 15%) aparece, quais métricas são exibidas no último dia, como os dias com preço carregado são marcados no gráfico e na tabela, e o comando de verificação. Se o plano precisar de alguma regra que ainda não está escrita na spec ou nas ADRs, liste essas regras numa seção separada "Regras fora da spec" e espere minha decisão, sem implementá-las; espere minha confirmação;
+2. escreva primeiro os testes da tarefa, rode e mostre que falham pelo motivo esperado;
+3. implemente o mínimo para os testes passarem;
+4. rode a verificação da tarefa e o pytest inteiro e mostre a saída real;
+5. acrescente a linha .vscode/ ao .gitignore;
+6. marque a T-52 como concluída em specs/tasks.md, acrescente este prompt em docs/prompts.md e proponha a mensagem de commit.
+
+[E] Exemplos
+Casos que os testes precisam cobrir (carteira sintética, sem rede):
+  uma linha por carteira no gráfico do valor em reais, de d0 ao último dia;
+  escolha entre com e sem taxa de venda (ADR 0004), deixando claro qual está sendo exibida;
+  métricas do último dia por carteira: valor, retorno acumulado, excesso sobre o CDI, perda máxima e dias com preço carregado;
+  os dias com preço carregado aparecem marcados (por exemplo, 20/11 na propria);
+  uma nota explicando que as carteiras selado e cesta_raras ficaram em caixa pela regra das unidades inteiras (ADRs 0002 e 0003);
+  o painel não chama put, delete nem copy no S3.
+Commit proposto: feat(T-52): painel da carteira [RF-46, RF-47]
+
+[A] Ajustes
+- Faça só a T-52; o placar da turma é da T-53.
+- Reaproveite a leitura e as consultas do painel e o contrato da carteira da T-43; nada de recalcular a carteira no dashboard.
+- Testes sem rede e sem o bucket real; se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele.
+- Siga o RF-46, o RF-47 e as ADRs ao pé da letra; regras novas só depois da minha decisão.
+- Não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+- Se a verificação falhar, tente corrigir no máximo duas vezes; depois disso, pare e explique.
+- Não declare sucesso sem mostrar a saída do comando.
+
+[T] Tipo de saída
+Os arquivos da tarefa, a saída do pytest antes e depois e um resumo de até cinco linhas com a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, specs/spec.md, specs/tasks.md, docs/adr/0002 a 0005, docs/evidencias/T-44_primeira_gold.md, src/gold/contrato.py, src/painel/ e dashboard/app.py antes de começar. Pare ao final da tarefa.
+```
+
+### Prompt 2 (literal)
+
+```text
+Plano da T-52 aprovado, e as regras A a F como você propôs (na E, padrão 15%). Antes do código: edite specs/spec.md com o adendo de 2026-11-30 ao RF-46 e ao RF-47 (regras B a E: painel da carteira sempre em reais, sem a chave em dólar nem o filtro de preço mínimo, com legenda; marca do dia com preço carregado quando a contagem acumulada aumenta, por carteira e taxa; nota fixa sobre selado e cesta_raras com os números e a fonte das ADRs 0002 e 0003 e da evidência da T-44; seletor da taxa com 15% como padrão) e specs/tasks.md (regra A: src/painel/leitura.py na lista de arquivos da T-52). Acrescente esta mudança em docs/prompts.md e pare, sem criar código. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- O prompt 1 pedia a T-52 inteira, mas nesta etapa saiu só o plano, com seis "Regras fora da spec" (A a F). O prompt 2 aprovou o plano e todas as regras, com 15% como padrão na regra E.
+- **Achados da leitura que moldaram o plano:**
+  - a gold não grava a composição das carteiras, e o painel só tem o `carteira.parquet` (RF-48);
+  - test_leitura_da_gold_so_com_get (T-46) exige exatamente as seis leituras de `ler_gold`;
+  - os testes da P1 à P5 substituem só `leitura.baixar_gold_publicada`, então uma segunda função de leitura sem substituto carregaria a configuração do ambiente nesses testes.
+- **Plano aprovado:**
+  - `ler_carteira` em `src/painel/leitura.py`, e `baixar_gold_publicada` devolvendo também `"carteira"`;
+  - `serie_carteira(con, taxa_venda)` e `metricas_carteira(con, taxa_venda)` em `src/painel/consultas.py`, sem recalcular a carteira;
+  - na página, seção das carteiras depois da P5: seletor da taxa, gráfico de linhas com os dias de preço carregado destacados, tabela diária, tabela de métricas do último dia e a nota fixa.
+- O adendo se chama "segundo adendo de 2026-11-30", porque o RF-43 já recebeu um adendo nesta data.
+- **No RF-46 entrou** a regra C: marca quando a contagem acumulada aumenta, inclusive em d0, por carteira e taxa_venda, no gráfico e na tabela, sem o produto.
+- **No RF-47 entraram:**
+  - a exibição das métricas como estão no Parquet;
+  - a regra B: sempre em reais, sem a chave em dólar nem o filtro de preço mínimo, com legenda;
+  - a regra E: seletor com 15% como padrão e a taxa visível;
+  - a regra D: nota fixa com os números e a fonte das ADRs 0002 e 0003 e da evidência da T-44.
+  
+  Entraram também os motivos e os testes na Verificação. O cabeçalho da spec cita o adendo.
+- **Em `specs/tasks.md`:**
+  - a T-52 ganhou `src/painel/leitura.py` e `.gitignore` na lista de arquivos e quatro testes extras;
+  - uma nota registra a regra A (leitura e falha) e outra registra a ordem das carteiras como apresentação (regra F);
+  - a rastreabilidade do RF-46 e do RF-47 será atualizada na conclusão da T-52.
+- Nenhum código foi criado. A T-52 (testes e código) continua pendente até o commit desta mudança.
+
+### Arquivos gerados
+- `specs/spec.md` (segundo adendo de 2026-11-30 ao RF-46 e ao RF-47 e menção no cabeçalho)
+- `specs/tasks.md` (lista de arquivos e de testes e notas da T-52)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Regras encontradas no plano da T-52 escritas no RF-46 e no RF-47 antes do código: painel da carteira sempre em reais, com legenda; marca do dia com preço carregado quando a contagem acumulada aumenta; nota fixa sobre selado e cesta_raras com os números e a fonte das ADRs; taxa de venda de 15% como padrão do seletor. Carteira lida junto com a gold, com a mesma regra de falha; leitura.py acrescentado à T-52.
