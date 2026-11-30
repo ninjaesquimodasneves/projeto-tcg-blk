@@ -6373,3 +6373,30 @@ Acrescente ao AGENTS.md, na seção de regras gerais, a linha: "Responda sempre 
 
 ### Decisão humana
 Aprovado. AGENTS.md passa a exigir respostas e registros em português do Brasil, depois de o agente ter respondido em inglês numa etapa da T-52.
+
+## 2026-11-30 — Etapa: quarto adendo de 2026-11-30 ao RF-49 (conferência visual da T-54)
+
+### Prompt (literal)
+
+```text
+Na conferência visual da T-54, com os dados reais, o placar apareceu vazio: "Placar sem dia em comum entre BLK (24325), MEW (23237), DRI (24269), MEG (24380), ASC (24541), PBL (24688)", porque a carteira da DRI termina em 15/11 e a regra atual exige um dia presente em todas as carteiras. Antes do código, edite apenas specs/spec.md com o adendo de 2026-11-30 ao RF-49, substituindo a regra do dia comparado: o placar compara as carteiras no dia mais recente presente na carteira da 24325 e em pelo menos uma outra carteira aprovada; as carteiras sem linha nesse dia ficam fora do placar, com um aviso que informa o último dia de cada uma; se nenhuma outra carteira tiver dia em comum com a 24325, a seção mostra um aviso e nenhuma tabela. Registre o motivo (um colega com carteira desatualizada não pode apagar o placar inteiro). Acrescente esta mudança em docs/prompts.md e pare, sem criar código. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- O adendo se chama "quarto adendo de 2026-11-30", porque o RF-43, o RF-46/RF-47 e o próprio RF-49 (plano da T-53) já receberam adendos nesta data.
+- **No RF-49 entraram:**
+  - o dia comparado: o dia mais recente presente na carteira da 24325 e em pelo menos uma outra carteira aprovada (arquivo de outra coleção que ficou no placar depois das conferências do terceiro adendo);
+  - carteiras aprovadas sem linha no dia comparado ficam fora, com aviso que informa o último dia de cada uma;
+  - sem nenhuma outra carteira com dia em comum com a 24325, aviso e nenhuma tabela;
+  - o motivo, com o aviso observado na T-54 e a carteira da DRI terminando em 15/11;
+  - dois testes de unidade na Verificação (carteira desatualizada fora, com aviso; nenhuma outra carteira com dia em comum).
+- **Regra antiga marcada como substituída, sem apagar o texto:** o "último dia em comum entre as coleções" do texto original e a regra do terceiro adendo ("maior data presente em todos os arquivos"); a célula vazia do terceiro adendo passa a valer no dia comparado. O arquivo sem linhas continua fora com o aviso "sem linhas". O cabeçalho da spec cita o adendo.
+- `specs/tasks.md` não foi alterado, como pedido; a lista de testes da tarefa que implementar o adendo fica para a etapa seguinte.
+- Nenhum código foi criado. Não houve acesso ao bucket, o `.env` não foi lido e não houve git add, git commit nem git push.
+
+### Arquivos gerados
+- `specs/spec.md` (quarto adendo de 2026-11-30 ao RF-49 e menção no cabeçalho)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Regra do placar corrigida no RF-49 antes do código, a partir da conferência visual com os dados reais: o dia comparado passa a ser o mais recente que a 24325 tem em comum com pelo menos uma outra carteira, e as carteiras sem esse dia ficam fora com aviso, para que um colega desatualizado não apague o placar inteiro.
