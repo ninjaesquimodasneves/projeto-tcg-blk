@@ -457,9 +457,10 @@ Comando base da gold: `PYTHONPATH=src python -m gold`. Dashboard: `PYTHONPATH=sr
 ## T-51 P5: retorno contra volatilidade
 - Requisitos: RF-43
 - Arquivos: `src/painel/consultas.py`, `dashboard/app.py`, `tests/unidade/test_painel_p5.py`
-- Teste: test_desvio_padrao_conferido_a_mao; test_lacuna_sem_retorno; test_carta_com_4_retornos_fora; test_carta_de_4_99_fora
+- Teste: test_desvio_padrao_conferido_a_mao; test_lacuna_sem_retorno; test_carta_com_4_retornos_fora; test_carta_de_4_99_fora; test_so_acima_de_5_no_primeiro_dia_de_cada_colecao; test_retorno_acumulado_do_primeiro_ao_ultimo_dia_com_preco; test_colega_antes_de_17_11_sem_retorno_em_reais; test_preco_zero_sem_divisao_por_zero; test_filtro_de_preco_minimo; test_contagem_e_aviso_por_colecao; test_dispersao_uma_cor_por_colecao (AppTest); test_carta_citada_com_imagem_e_link (AppTest) (adendo de 2026-11-30 ao RF-43)
 - Comando: pytest tests/unidade/test_painel_p5.py -q
 - Depende de: T-50
+- Nota (2026-11-30, plano da T-51 aprovado pela aluna): os oito testes extras cobrem os exemplos do pedido da T-51 e as regras do adendo de 2026-11-30 ao RF-43 (moeda escolhida, com as datas sem PTAX anteriores a 17/11 sem retorno em reais; retorno simples e acumulado do primeiro ao último dia com preço; desvio-padrão amostral; preço zero; contagem dos pares fora e aviso por coleção sem carta). A coleção sintética de colega começa noutro dia, para conferir o limite de US$ 5 no primeiro dia de cada coleção. O Code Card não é excluído na P5 (RF-38 o tira só de P1, P3 e P4); o limite de US$ 5 cuida disso na prática. A ordem da tabela (retorno acumulado decrescente, com desempate por group_id, product_id e acabamento) é só apresentação, aprovada pela aluna, sem regra na spec.
 
 ## T-52 Painel da carteira
 - Requisitos: RF-46, RF-47

@@ -5932,3 +5932,79 @@ pytest -q: 608 passed in 91.66s (0:01:31)
 
 ### Decisão humana
 Plano aprovado. P4 como consulta pura, com todas as coleções aprovadas lado a lado: no último dia de cada coleção, participação de cada raridade na soma de um exemplar por carta (escolhido no primeiro dia, sem Code Card) e número de cartas, da mais cara para a mais barata, até 80% do valor, com tolerância na borda. Cartas sem preço no último dia fora e contadas na página; raridade nula em categoria própria; aviso para coleção sem preço em reais ou com total zero. Testes falharam antes pelo motivo esperado e passaram depois.
+## 2026-11-30 — Etapa: adendo de 2026-11-30 ao RF-43 (plano da T-51)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de dados Python que constrói dashboards testáveis, com a lógica separada da interface. Pratica desenvolvimento orientado a testes, executa uma única tarefa, prova com a saída real do terminal e para.
+
+[R] Pedido
+Implemente somente a tarefa T-51 de specs/tasks.md (P5: retorno contra volatilidade das cartas da turma, RF-43). Siga esta ordem:
+1. mostre o plano: a consulta (pura, sobre DuckDB), quais cartas entram (cartas da turma acima de US$ 5 no primeiro dia de cada coleção), em que moeda e em que período o retorno e a volatilidade são calculados, como os retornos diários são obtidos (dias seguidos, lacunas), o mínimo de retornos para calcular a volatilidade, como ficam as datas anteriores a 17/11 das coleções que começaram antes (preço em reais nulo, risco da ADR 0001 confirmado na T-44), como imagem e link aparecem, e o comando de verificação. Se o plano precisar de alguma regra que ainda não está escrita na spec, liste essas regras numa seção separada "Regras fora da spec" e espere minha decisão, sem implementá-las; espere minha confirmação;
+2. escreva primeiro os testes da tarefa, rode e mostre que falham pelo motivo esperado;
+3. implemente o mínimo para os testes passarem;
+4. rode a verificação da tarefa e o pytest inteiro e mostre a saída real;
+5. marque a T-51 como concluída em specs/tasks.md, acrescente este prompt em docs/prompts.md e proponha a mensagem de commit.
+
+[E] Exemplos
+Casos que os testes precisam cobrir (gold sintética com pelo menos duas coleções, sem rede):
+  só cartas acima de US$ 5 no primeiro dia de cada coleção, sem Code Card;
+  retorno acumulado no período e volatilidade como desvio-padrão dos retornos diários, com um caso conferido à mão;
+  carta com menos retornos que o mínimo fica fora, com contagem visível;
+  lacuna não vira retorno inventado;
+  gráfico de dispersão com uma cor por coleção, e imagem e link das cartas citadas;
+  o filtro de preço mínimo em dólar aplicado conforme o RF-38.
+Commit proposto: feat(T-51): pergunta 5 com retorno contra volatilidade [RF-38, RF-43]
+
+[A] Ajustes
+- Faça só a T-51; o painel da carteira é da T-52.
+- Reaproveite as consultas, a leitura e o módulo gold_sintetica.py; nada de reimplementar.
+- Testes sem rede e sem o bucket real; se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele.
+- Siga o RF-38 e o RF-43 e as decisões da spec v3 ao pé da letra; regras novas só depois da minha decisão.
+- Não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+- Se a verificação falhar, tente corrigir no máximo duas vezes; depois disso, pare e explique.
+- Não declare sucesso sem mostrar a saída do comando.
+
+[T] Tipo de saída
+Os arquivos da tarefa, a saída do pytest antes e depois e um resumo de até cinco linhas com a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, specs/spec.md, specs/tasks.md, docs/adr/0001-gold-modelagem-estrela.md, docs/evidencias/T-44_primeira_gold.md, src/painel/ e dashboard/app.py antes de começar. Pare ao final da tarefa.
+```
+
+### Prompt 2 (literal)
+
+```text
+Plano da T-51 aprovado. Regra 1: siga a spec, não o meu pedido; o RF-38 tira o Code Card só da P1, da P3 e da P4, então na P5 o Code Card não é excluído (o filtro de US$ 5 cuida disso na prática); remova o "sem Code Card" do teste e do código. Regras 2 a 7 aprovadas como você propôs. Regra 8 aprovada como apresentação, sem spec. Antes do código, redija e grave o adendo de 2026-11-30 ao RF-43 em specs/spec.md com as regras 2 a 7, registre na nota da T-51 em specs/tasks.md os testes extras, acrescente esta mudança em docs/prompts.md e pare, sem criar código. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- O prompt 1 pedia a T-51 inteira, mas nesta etapa saiu só o plano. O plano trazia oito "Regras fora da spec". O prompt 2 aprovou o plano e as regras 2 a 7, aprovou a regra 8 só como apresentação e recusou a regra 1.
+- **Erro do agente no plano:** a regra 1 propunha tirar o Code Card da P5, seguindo o exemplo do pedido. Mas o RF-38 tira o Code Card só da P1, da P3 e da P4. A P5 segue a spec: o Code Card não é excluído, e o limite de US$ 5 cuida disso na prática.
+- **Plano aprovado:**
+  - `retorno_volatilidade_p5(con, moeda, minimo_usd)` em `src/painel/consultas.py`, reaproveitando `colecoes_p3` e `pares_acima_do_minimo` sem mudança;
+  - pares (group_id, product_id, acabamento) com tipo_produto "carta" e market_price_usd > 5 no primeiro dia da própria coleção, mais o filtro de preço mínimo do RF-38;
+  - retornos diários só entre dias de calendário seguidos com preço nos dois dias; mínimo de 5 retornos (hipótese, validação pendente);
+  - na página, seção da P5 depois da P4: gráfico de dispersão (volatilidade × retorno acumulado, uma cor por coleção) e tabela com imagem e link, sem as colunas "Carta", "Dia", "data" e "Participação", que os testes da P1 à P4 usam para achar as suas tabelas.
+- **No RF-43 entraram:**
+  - regra 2: moeda escolhida; em reais, as datas anteriores a 17/11 não geram retorno; os limites de preço sempre em dólar;
+  - regra 3: retorno simples, e o acumulado do primeiro ao último dia com preço;
+  - regra 4: desvio-padrão amostral, diário e sem anualizar;
+  - regra 5: preço zero no dia anterior não gera retorno; zero no dia atual é −100%; zero no primeiro dia com preço deixa o par fora;
+  - regra 6: contagem dos pares fora, por coleção;
+  - regra 7: aviso para a coleção sem nenhuma carta.
+  
+  Entraram também o motivo (com a nota sobre o Code Card) e os testes na Verificação. O cabeçalho da spec cita o adendo.
+- **Em `specs/tasks.md`:** a lista de testes da T-51 ganhou oito testes extras e uma nota, que registra também a ordem da tabela como apresentação (regra 8). A rastreabilidade do RF-43 será atualizada na conclusão da T-51, como nas tarefas anteriores.
+- Nenhum código foi criado. A T-51 (testes e código) continua pendente até o commit desta mudança.
+
+### Arquivos gerados
+- `specs/spec.md` (adendo de 2026-11-30 ao RF-43 e menção no cabeçalho)
+- `specs/tasks.md` (lista de testes e nota da T-51)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Regras encontradas no plano da T-51 escritas no RF-43 antes do código: retornos e volatilidade na moeda da chave, sem retorno nos dias sem preço; retorno simples; desvio-padrão amostral diário; preço zero tratado como no RF-37; contagem visível das cartas com menos de 5 retornos e aviso por coleção sem nenhuma carta. Code Card mantido na P5, conforme o RF-38, corrigindo o pedido da aluna. Ordem da tabela decidida como apresentação.
