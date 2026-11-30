@@ -6007,4 +6007,48 @@ Plano da T-51 aprovado. Regra 1: siga a spec, não o meu pedido; o RF-38 tira o 
 - `docs/prompts.md` (esta entrada)
 
 ### Decisão humana
-Regras encontradas no plano da T-51 escritas no RF-43 antes do código: retornos e volatilidade na moeda da chave, sem retorno nos dias sem preço; retorno simples; desvio-padrão amostral diário; preço zero tratado como no RF-37; contagem visível das cartas com menos de 5 retornos e aviso por coleção sem nenhuma carta. Code Card mantido na P5, conforme o RF-38, corrigindo o pedido da aluna. Ordem da tabela decidida como apresentação.
+Regras encontradas no plano da T-51 escritas no RF-43 antes do código: retornos e volatilidade na moeda da chave, sem retorno nos dias sem preço; retorno simples; desvio-padrão amostral diário; preço zero tratado como no RF-37; contagem visível das cartas com menos de 5 retornos e aviso por coleção sem nenhuma carta. Code Card mantido na P5, conforme o RF-38, corrigindo o pedido da aluna. Ordem da tabela decidida como apresentação.## 2026-11-30 — Etapa: implementação da T-51 (P5: retorno contra volatilidade)
+
+O pedido original da T-51 (prompt 1) e a aprovação do plano com as regras 2 a 8 (prompt 2) estão na entrada "adendo de 2026-11-30 ao RF-43 (plano da T-51)".
+
+### Prompt 3 (literal)
+
+```text
+Spec e tasks commitados (d838195). Pode implementar a T-51 conforme o plano aprovado, com as regras 2 a 7 do adendo de 2026-11-30 ao RF-43, a ordem da tabela da regra 8 e o Code Card mantido na P5, conforme o RF-38. Se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele. Ao final, mostre a saída do pytest antes e depois, com a última linha da suíte inteira, e um resumo de até cinco linhas com a mensagem de commit proposta. Não acesse o bucket real e não abra o dashboard. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- Os doze testes da lista da T-51 foram escritos primeiro, com uma gold sintética de duas coleções: a 24325 vai de 17/11 a 25/11, sem nenhuma linha em 20/11, e a 24269 vai de 12/11 a 19/11, com PTAX só a partir de 17/11.
+- **Caso conferido à mão:** a carta 1001 tem os retornos 0,1; −0,1; 0,1; −0,1; 0; 0,1, e a passagem de 19/11 para 21/11 não vira retorno. O desvio-padrão amostral é √(0,29/30) ≈ 0,0983192.
+- `retorno_volatilidade_p5` entrou em `src/painel/consultas.py`, reaproveitando `colecoes_p3` e `pares_acima_do_minimo` sem mudança. O Code Card fica na P5, conforme o RF-38.
+- **Ajustes nos testes novos, não no código:**
+  - a comparação com `approx` dentro de `not in` foi trocada por uma comparação explícita;
+  - o caso do preço zero em reais ganhou 20/11, para ter 6 retornos e sair só pela regra do zero no primeiro dia com preço;
+  - o gráfico é procurado pelo elemento `vega_lite_chart`, o nome nesta versão do Streamlit, e não `arrow_vega_lite_chart`.
+- Nenhum teste existente quebrou ou mudou. Não houve acesso ao bucket, o dashboard não foi aberto e o `.env` não foi lido.
+
+### Saída dos testes
+Antes do código da P5 (`.venv/bin/pytest tests/unidade/test_painel_p5.py -q`, linhas de erro agrupadas):
+```text
+      2 E           AttributeError: module 'painel.consultas' has no attribute 'retorno_volatilidade_p5'
+      8 E       AttributeError: module 'painel.consultas' has no attribute 'retorno_volatilidade_p5'
+      2 E       ValueError: not enough values to unpack (expected 1, got 0)
+      1 12 failed in 17.95s
+```
+
+Depois:
+```text
+tests/unidade/test_painel_p5.py: 12 passed in 4.67s
+tests/unidade/test_painel_base.py, test_painel_p1.py a test_painel_p4.py: 47 passed in 11.69s
+pytest -q: 620 passed in 99.77s (0:01:39)
+```
+
+### Arquivos gerados
+- `tests/unidade/test_painel_p5.py`
+- `src/painel/consultas.py` (`retorno_volatilidade_p5`, `LinhaP5`, `ColecaoP5`, `ResultadoP5` e `_retornos_diarios`)
+- `dashboard/app.py` (seção da P5)
+- `specs/tasks.md` (T-51 concluída, nota e rastreabilidade do RF-43)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Plano aprovado. P5 como consulta pura, por par: cartas da turma acima de US$ 5 no primeiro dia de cada coleção, dentro do filtro de preço mínimo; retorno acumulado e volatilidade (desvio-padrão amostral dos retornos diários simples) na moeda da chave, sem retorno nos dias sem preço; mínimo de 5 retornos como hipótese, com a contagem das cartas fora e aviso por coleção. Dispersão com uma cor por coleção e tabela com imagem e link. Code Card mantido, conforme o RF-38. Testes falharam antes pelo motivo esperado e passaram depois.

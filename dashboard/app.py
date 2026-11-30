@@ -2,7 +2,7 @@
 
 Abrir (so local, credenciais do ambiente): PYTHONPATH=src streamlit run dashboard/app.py
 A pagina so exibe: a leitura da gold publicada esta em painel.leitura (so get_object) e as contas em
-painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 entra na T-51.
+painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51.
 """
 
 import altair as alt
@@ -292,4 +292,68 @@ st.dataframe(
         "Participação": st.column_config.NumberColumn("Participação", format="percent"),
     },
 )
+
+# --- P5 (RF-43; adendo de 2026-11-30): retorno e volatilidade na moeda escolhida ---
+st.header("P5 — Retorno contra volatilidade das cartas da turma")
+st.caption(
+    f"Cartas das coleções aprovadas, por produto e acabamento, com preço acima de US$ 5 no primeiro dia da "
+    f"coleção. Em {simbolo}: retorno diário só entre dois dias seguidos com preço nos dois (lacuna não gera "
+    f"retorno); retorno acumulado do primeiro ao último dia com preço; volatilidade = desvio-padrão amostral "
+    f"dos retornos diários, sem anualizar. Só cartas com pelo menos {consultas.MINIMO_RETORNOS_P5} retornos "
+    f"diários (hipótese, validação pendente)."
+)
+p5 = consultas.retorno_volatilidade_p5(con, moeda, minimo_usd)
+for c in p5.colecoes:
+    if c.cartas == 0:
+        st.warning(
+            f"{c.sigla} ({c.group_id}): nenhuma carta com pelo menos {consultas.MINIMO_RETORNOS_P5} retornos "
+            f"diários ({c.fora} fora)."
+        )
+st.caption(
+    f"Pares fora por menos de {consultas.MINIMO_RETORNOS_P5} retornos diários ou preço zero no primeiro dia: "
+    + "; ".join(f"{c.sigla}: {c.fora}" for c in p5.colecoes)
+    + "."
+)
+tabela_p5 = pd.DataFrame(
+    [
+        {
+            "Coleção": f"{l.sigla} ({l.group_id})",
+            "Imagem": l.image_url,
+            "Produto": l.nome,
+            "Acabamento": l.acabamento,
+            "Retorno acumulado": l.retorno_acumulado,
+            "Volatilidade": l.volatilidade,
+            "Retornos diários": len(l.retornos),
+            "Página do produto": l.url,
+        }
+        for l in p5.linhas
+    ],
+    columns=["Coleção", "Imagem", "Produto", "Acabamento", "Retorno acumulado", "Volatilidade",
+             "Retornos diários", "Página do produto"],
+)
+if tabela_p5.empty:
+    st.info("Nenhuma carta elegível com os filtros atuais.")
+else:
+    grafico_p5 = (
+        alt.Chart(tabela_p5)
+        .mark_point(filled=True, size=80)
+        .encode(
+            x=alt.X("Volatilidade:Q", title=f"Volatilidade diária ({simbolo})", axis=alt.Axis(format="%")),
+            y=alt.Y("Retorno acumulado:Q", title=f"Retorno acumulado ({simbolo})", axis=alt.Axis(format="%")),
+            color=alt.Color("Coleção:N", title="Coleção"),
+            tooltip=["Coleção", "Produto", "Acabamento",
+                     alt.Tooltip("Retorno acumulado:Q", format=".1%"), alt.Tooltip("Volatilidade:Q", format=".1%")],
+        )
+    )
+    st.altair_chart(grafico_p5, width="stretch")
+    st.dataframe(
+        tabela_p5,
+        hide_index=True,
+        column_config={
+            "Imagem": st.column_config.ImageColumn("Imagem"),
+            "Página do produto": st.column_config.LinkColumn("Página do produto", display_text="abrir no TCGplayer"),
+            "Retorno acumulado": st.column_config.NumberColumn("Retorno acumulado", format="percent"),
+            "Volatilidade": st.column_config.NumberColumn("Volatilidade", format="percent"),
+        },
+    )
 con.close()

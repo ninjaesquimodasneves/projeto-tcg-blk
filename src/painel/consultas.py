@@ -22,13 +22,19 @@ Nenhuma funcao aqui usa Streamlit: a pagina so exibe o que estas funcoes devolve
 - P4 (RF-42, quinto adendo de 2026-11-27): por colecao aprovada, valor no ultimo dia do exemplar do
   primeiro dia de cada carta sem "Code Card" (sem preco no ultimo dia, fica fora), na moeda escolhida;
   participacao por raridade ("(sem raridade)" para nula) e cartas ate 80% em ordem decrescente de valor.
+- P5 (RF-43, adendo de 2026-11-30): pares de carta de cada colecao aprovada (Code Card incluido, RF-38) com
+  market_price_usd > US$ 5 no primeiro dia da colecao, mais o filtro de preco minimo; na moeda escolhida,
+  retorno diario simples so entre dias de calendario seguidos com preco nos dois (preco zero no dia anterior
+  nao gera retorno), retorno acumulado do primeiro ao ultimo dia com preco e desvio-padrao amostral dos
+  retornos diarios; so pares com pelo menos 5 retornos e primeiro preco diferente de zero.
 """
 
 import math
+import statistics
 import tempfile
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import duckdb
@@ -549,3 +555,101 @@ def concentracao_p4(con, moeda: str, minimo_usd: float = 0.0) -> list[ColecaoP4]
             )
         )
     return resultado
+
+
+LIMITE_P5_USD = 5.0  # "acima de US$ 5" no primeiro dia da colecao (RF-43)
+MINIMO_RETORNOS_P5 = 5  # hipotese, validacao pendente (RF-43)
+
+
+@dataclass(frozen=True)
+class LinhaP5:
+    group_id: int
+    sigla: str
+    product_id: int
+    acabamento: str
+    nome: str
+    image_url: str | None
+    url: str | None
+    retornos: tuple[float, ...]
+    retorno_acumulado: float
+    volatilidade: float
+
+
+@dataclass(frozen=True)
+class ColecaoP5:
+    group_id: int
+    sigla: str
+    cartas: int
+    fora: int
+
+
+@dataclass(frozen=True)
+class ResultadoP5:
+    linhas: list[LinhaP5]
+    colecoes: list[ColecaoP5]
+
+
+def _retornos_diarios(precos: dict[date, float]) -> tuple[float, ...]:
+    """Retorno simples entre dias de calendario seguidos com preco nos dois; zero no dia anterior nao gera
+    retorno (sem divisao por zero); lacuna ou preco nulo interrompe a serie (adendo de 2026-11-30)."""
+    retornos = []
+    for dia in sorted(precos):
+        anterior = precos.get(dia - timedelta(days=1))
+        if anterior is not None and anterior != 0:
+            retornos.append(precos[dia] / anterior - 1)
+    return tuple(retornos)
+
+
+def retorno_volatilidade_p5(con, moeda: str, minimo_usd: float = 0.0) -> ResultadoP5:
+    """P5: retorno acumulado e volatilidade por par de carta das colecoes aprovadas, na moeda escolhida."""
+    if moeda not in COLUNA_PRECO:
+        raise ValueError(f"moeda deve ser 'brl' ou 'usd': {moeda!r}")
+    coluna = COLUNA_PRECO[moeda]
+    linhas: list[LinhaP5] = []
+    colecoes: list[ColecaoP5] = []
+    for colecao in colecoes_p3(con):
+        g = colecao.group_id
+        acima = set(pares_acima_do_minimo(con, g, minimo_usd))
+        elegiveis = {
+            (g, pid, acabamento): (nome, image_url, url)
+            for pid, acabamento, nome, image_url, url in con.execute(
+                """
+                SELECT f.product_id, f.acabamento, p.nome, p.image_url, p.url
+                FROM fato_preco_diario f JOIN dim_produto p USING (group_id, product_id)
+                WHERE f.group_id = ?
+                  AND f.data = (SELECT min(data) FROM fato_preco_diario WHERE group_id = ?)
+                  AND p.tipo_produto = 'carta'
+                  AND f.market_price_usd > ?
+                """,
+                [g, g, LIMITE_P5_USD],
+            ).fetchall()
+            if (g, pid, acabamento) in acima
+        }
+        precos: dict[Par, dict[date, float]] = {par: {} for par in elegiveis}
+        for pid, acabamento, dia, valor in con.execute(
+            f"SELECT product_id, acabamento, data, {coluna} FROM fato_preco_diario "
+            f"WHERE group_id = ? AND {coluna} IS NOT NULL",
+            [g],
+        ).fetchall():
+            if (g, pid, acabamento) in precos:
+                precos[(g, pid, acabamento)][dia] = float(valor)
+        cartas = 0
+        for par, (nome, image_url, url) in elegiveis.items():
+            serie = precos[par]
+            retornos = _retornos_diarios(serie)
+            if len(retornos) < MINIMO_RETORNOS_P5:
+                continue
+            primeiro, ultimo = serie[min(serie)], serie[max(serie)]
+            if primeiro == 0:  # sem retorno acumulado: fora (adendo de 2026-11-30)
+                continue
+            cartas += 1
+            linhas.append(
+                LinhaP5(
+                    group_id=g, sigla=colecao.sigla, product_id=par[1], acabamento=par[2], nome=nome,
+                    image_url=image_url, url=url, retornos=retornos,
+                    retorno_acumulado=ultimo / primeiro - 1, volatilidade=statistics.stdev(retornos),
+                )
+            )
+        colecoes.append(ColecaoP5(group_id=g, sigla=colecao.sigla, cartas=cartas, fora=len(elegiveis) - cartas))
+    linhas.sort(key=lambda l: (-l.retorno_acumulado, l.group_id, l.product_id, l.acabamento))  # regra 8
+    return ResultadoP5(linhas=linhas, colecoes=colecoes)
