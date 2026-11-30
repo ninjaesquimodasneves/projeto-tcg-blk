@@ -1,5 +1,8 @@
 # AGENTS.md — Regras do agente de código (projeto-tcg-blk)
 
+## Regras gerais
+- Responda sempre em português do Brasil, e escreva em português todo o registro em docs/prompts.md, as notas em specs/tasks.md e as evidências.
+
 ## Escopo
 - Projeto acadêmico de MBA: coleta diária da coleção Pokémon TCG "SV: Black Bolt" (sigla BLK, groupId 24325) via TCGCSV, mais PTAX do dólar e CDI do Banco Central.
 - Pipeline: raw (resposta original) no RustFS da turma (S3, bucket `tcg`) → silver em Parquet validada com Pydantic → gold em esquema estrela no DuckDB → dashboard Streamlit.

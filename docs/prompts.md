@@ -6355,3 +6355,21 @@ pytest -q: 640 passed in 104.98s (0:01:44)
 
 ### Decisão humana
 Plano aprovado. Placar da turma lendo gold_turma/carteira/ de todos os group_id só com list e get, numa leitura separada da gold, com o contrato comum conferido por DESCRIBE com hive desligado e o group_id do arquivo contra o do caminho; arquivos fora do contrato, ilegíveis, com grão quebrado, sem linhas ou de coleção fora da gold ficam fora com aviso, sem derrubar a página. Comparação no último dia em comum, com e sem taxa de venda, sem recalcular, com a 24325 destacada. conftest.py protege os testes anteriores sem alterá-los. Testes falharam antes pelo motivo esperado e passaram depois.
+## 2026-11-30 — Ajuste do AGENTS.md (idioma das respostas e dos registros)
+
+### Prompt (literal)
+
+```text
+Acrescente ao AGENTS.md, na seção de regras gerais, a linha: "Responda sempre em português do Brasil, e escreva em português todo o registro em docs/prompts.md, as notas em specs/tasks.md e as evidências." Não altere mais nada no AGENTS.md. Registre esta mudança em docs/prompts.md e pare. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- O AGENTS.md não tinha uma seção "regras gerais". O agente perguntou onde colocar a linha, e a resposta foi criar a seção nova "## Regras gerais" logo após o título, antes de "## Escopo", contendo só essa linha.
+- Nenhuma outra linha do AGENTS.md mudou. Não houve git add, git commit nem git push.
+
+### Arquivos gerados
+- `AGENTS.md` (seção nova "Regras gerais")
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Aprovado. AGENTS.md passa a exigir respostas e registros em português do Brasil, depois de o agente ter respondido em inglês numa etapa da T-52.
