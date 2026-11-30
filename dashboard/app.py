@@ -4,6 +4,9 @@ Abrir (so local, credenciais do ambiente): PYTHONPATH=src streamlit run dashboar
 A pagina so exibe: a leitura da gold publicada esta em painel.leitura (so get_object) e as contas em
 painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51; carteiras na T-52; placar da turma na T-53
 (lido por painel.leitura.baixar_placar_da_turma, com cache proprio, para uma falha nele nao derrubar a pagina).
+Apresentacao (correcao da T-54, sem mudar consulta nem regra): painel.formato da as datas em DD/MM/AAAA, os eixos
+de data sem horas, os valores em moeda, os indices base 100 e a PTAX com virgula decimal e ponto de milhar e as
+cores das raridades da P4.
 """
 
 import altair as alt
@@ -12,9 +15,15 @@ import streamlit as st
 
 from gold.carteira import CARTEIRAS, TAXAS_VENDA
 from gold.leitura import ErroListagemSilver
-from painel import consultas, leitura
+from painel import consultas, formato, leitura
 
 GROUP_ID = 24325
+
+
+def coluna_data(nome: str):
+    """Coluna de data exibida só com o dia, em DD/MM/AAAA (correção da T-54)."""
+    return st.column_config.DateColumn(nome, format=formato.FORMATO_DATA_TABELA)
+
 TTL_CACHE_S = 3600  # hipotese, validacao pendente (specs/plan.md)
 
 # Itens do aviso do RF-38, na ordem e com as palavras do requisito
@@ -80,10 +89,12 @@ serie[coluna] = serie[coluna].astype("Float64")
 grafico = (
     alt.Chart(serie)
     .mark_line(point=True)
-    .encode(x=alt.X("data:T", title="Data"), y=alt.Y(f"{coluna}:Q", title=coluna))
+    .encode(x=alt.X("data:T", title="Data", axis=formato.eixo_datas(serie["data"])), y=alt.Y(f"{coluna}:Q", title=coluna))
 )
-st.altair_chart(grafico, width="stretch")
-st.dataframe(serie, hide_index=True)
+st.altair_chart(formato.com_locale(grafico), width="stretch")
+st.dataframe(
+    formato.estilo_moeda(serie, [coluna], simbolo), hide_index=True, column_config={"data": coluna_data("data")}
+)
 
 # --- P1 (RF-39; segundo adendo de 2026-11-27): a ordem e sempre pela variacao em reais ---
 st.header("P1 — Cartas que mais valorizaram e desvalorizaram em reais")
@@ -125,7 +136,9 @@ def _tabela_p1(linhas) -> pd.DataFrame:
     return pd.DataFrame(registros)
 
 
-formato_preco = "dollar" if em_dolar else "R$ %.2f"
+colunas_moeda_p1 = (
+    "Preço no primeiro dia (R$)", "Preço no último dia (R$)", "Preço no primeiro dia (US$)", "Preço no último dia (US$)"
+)
 configuracao_p1 = {
     "Imagem": st.column_config.ImageColumn("Imagem"),
     "Página do produto": st.column_config.LinkColumn("Página do produto", display_text="abrir no TCGplayer"),
@@ -133,20 +146,17 @@ configuracao_p1 = {
         nome: st.column_config.NumberColumn(nome, format="percent")
         for nome in ("Variação em reais", "Variação em dólar", "Efeito da carta", "Efeito do câmbio", "Efeito cruzado")
     },
-    **{
-        nome: st.column_config.NumberColumn(nome, format=formato_preco)
-        for nome in (
-            "Preço no primeiro dia (R$)", "Preço no último dia (R$)",
-            "Preço no primeiro dia (US$)", "Preço no último dia (US$)",
-        )
-    },
 }
 for titulo, linhas in (("Maiores valorizações", maiores), ("Maiores desvalorizações", menores)):
     st.subheader(titulo)
     if em_dolar:
         st.caption("Valores em dólar, sem a decomposição; ordem pela variação em reais.")
     if linhas:
-        st.dataframe(_tabela_p1(linhas), hide_index=True, column_config=configuracao_p1)
+        st.dataframe(
+            formato.estilo_moeda(_tabela_p1(linhas), colunas_moeda_p1, simbolo),
+            hide_index=True,
+            column_config=configuracao_p1,
+        )
     else:
         st.info("Nenhuma carta elegível com os filtros atuais.")
 
@@ -179,19 +189,21 @@ grafico_p2 = (
     .transform_fold(["Selados (índice)", "Raras (índice)"], as_=["Série", "Índice"])
     .mark_line(point=True)
     .encode(
-        x=alt.X("Data:T", title="Data"),
+        x=alt.X("Data:T", title="Data", axis=formato.eixo_datas(tabela_p2["Data"])),
         y=alt.Y("Índice:Q", title=f"Índice (base 100, {simbolo})"),
         color=alt.Color("Série:N", title="Série"),
     )
 )
-st.altair_chart(grafico_p2, width="stretch")
+st.altair_chart(formato.com_locale(grafico_p2), width="stretch")
 st.dataframe(
-    tabela_p2,
+    formato.estilo_moeda(
+        tabela_p2,
+        [f"Selados ({simbolo})", f"Raras ({simbolo})"],
+        simbolo,
+        numeros={"Selados (índice)": formato.CASAS_INDICE, "Raras (índice)": formato.CASAS_INDICE},
+    ),
     hide_index=True,
-    column_config={
-        f"{nome} ({simbolo})": st.column_config.NumberColumn(f"{nome} ({simbolo})", format=formato_preco)
-        for nome in ("Selados", "Raras")
-    },
+    column_config={"Data": coluna_data("Data")},
 )
 
 # --- P3 (RF-41; quarto adendo de 2026-11-27): dia base pelo valor em reais, fixo nas duas moedas ---
@@ -239,19 +251,21 @@ if exibidas:
             .transform_fold(series_p3, as_=["Série", "Índice"])
             .mark_line(point=True)
             .encode(
-                x=alt.X("Dia:T", title="Data"),
+                x=alt.X("Dia:T", title="Data", axis=formato.eixo_datas(tabela_p3["Dia"])),
                 y=alt.Y("Índice:Q", title=f"Índice (base 100, {simbolo})"),
                 color=alt.Color("Série:N", title="Série"),
             )
         )
-        st.altair_chart(grafico_p3, width="stretch")
+        st.altair_chart(formato.com_locale(grafico_p3), width="stretch")
         st.dataframe(
-            tabela_p3,
+            formato.estilo_moeda(
+                tabela_p3,
+                [f"{sigla[g]} ({simbolo})" for g in p3.colecoes],
+                simbolo,
+                numeros={c: formato.CASAS_INDICE for c in series_p3} | {"PTAX de venda": formato.CASAS_PTAX},
+            ),
             hide_index=True,
-            column_config={
-                f"{sigla[g]} ({simbolo})": st.column_config.NumberColumn(f"{sigla[g]} ({simbolo})", format=formato_preco)
-                for g in p3.colecoes
-            },
+            column_config={"Dia": coluna_data("Dia")},
         )
 else:
     st.info("Nenhuma coleção selecionada.")
@@ -295,21 +309,20 @@ if not raridades_p4.empty:
         .encode(
             y=alt.Y("Coleção:N", title="Coleção"),
             x=alt.X("Participação:Q", title="Participação no valor", stack="normalize", axis=alt.Axis(format="%")),
-            color=alt.Color("Raridade:N", title="Raridade"),
+            color=alt.Color("Raridade:N", title="Raridade", scale=formato.escala_raridades(raridades_p4["Raridade"])),
             tooltip=["Coleção", "Raridade", alt.Tooltip("Participação:Q", format=".1%")],
         )
     )
-    st.altair_chart(grafico_p4, width="stretch")
+    st.altair_chart(formato.com_locale(grafico_p4), width="stretch")
 st.dataframe(
-    resumo_p4,
+    formato.estilo_moeda(resumo_p4, [f"Total ({simbolo})"], simbolo),
     hide_index=True,
-    column_config={f"Total ({simbolo})": st.column_config.NumberColumn(f"Total ({simbolo})", format=formato_preco)},
+    column_config={"Último dia": coluna_data("Último dia")},
 )
 st.dataframe(
-    raridades_p4,
+    formato.estilo_moeda(raridades_p4, [f"Valor ({simbolo})"], simbolo),
     hide_index=True,
     column_config={
-        f"Valor ({simbolo})": st.column_config.NumberColumn(f"Valor ({simbolo})", format=formato_preco),
         "Participação": st.column_config.NumberColumn("Participação", format="percent"),
     },
 )
@@ -366,7 +379,7 @@ else:
                      alt.Tooltip("Retorno acumulado:Q", format=".1%"), alt.Tooltip("Volatilidade:Q", format=".1%")],
         )
     )
-    st.altair_chart(grafico_p5, width="stretch")
+    st.altair_chart(formato.com_locale(grafico_p5), width="stretch")
     st.dataframe(
         tabela_p5,
         hide_index=True,
@@ -397,34 +410,38 @@ serie_carteira = pd.DataFrame(
     columns=["Data", "Carteira", "Valor (R$)", "Preço carregado"],
 )
 serie_carteira["Data"] = pd.to_datetime(serie_carteira["Data"])
+eixo_carteira = formato.eixo_datas(serie_carteira["Data"])
 cor_carteira = alt.Color("Carteira:N", title="Carteira", sort=list(CARTEIRAS))
 linhas_carteira = (
     alt.Chart(serie_carteira)
     .mark_line()
-    .encode(x=alt.X("Data:T", title="Data"), y=alt.Y("Valor (R$):Q", title="Valor (R$)"), color=cor_carteira)
+    .encode(x=alt.X("Data:T", title="Data", axis=eixo_carteira), y=alt.Y("Valor (R$):Q", title="Valor (R$)"),
+            color=cor_carteira)
 )
 marcas_carteira = (
     alt.Chart(serie_carteira[serie_carteira["Preço carregado"]])
     .mark_point(shape="diamond", size=120, filled=True)
     .encode(
-        x="Data:T",
+        x=alt.X("Data:T", title="Data", axis=eixo_carteira),
         y="Valor (R$):Q",
         color=cor_carteira,
-        tooltip=["Data:T", "Carteira:N", alt.Tooltip("Valor (R$):Q", format=",.2f")],
+        tooltip=[alt.Tooltip("Data:T", format=formato.FORMATO_DATA_EIXO), "Carteira:N",
+                 alt.Tooltip("Valor (R$):Q", format=",.2f")],
     )
 )
 st.altair_chart(
-    (linhas_carteira + marcas_carteira).properties(title=f"Valor das carteiras por dia (R$), {rotulo_taxa}"),
+    formato.com_locale(
+        (linhas_carteira + marcas_carteira).properties(title=f"Valor das carteiras por dia (R$), {rotulo_taxa}")
+    ),
     width="stretch",
 )
 st.caption("Losango: dia com preço carregado (algum produto sem preço no dia, avaliado pelo último preço anterior).")
 st.caption(f"Valor diário por carteira (R$), {rotulo_taxa}. Preço carregado marcado na última coluna.")
 st.dataframe(
-    serie_carteira,
+    formato.estilo_moeda(serie_carteira, ["Valor (R$)"], "R$"),
     hide_index=True,
     column_config={
-        "Data": st.column_config.DateColumn("Data", format="DD/MM/YYYY"),
-        "Valor (R$)": st.column_config.NumberColumn("Valor (R$)", format="R$ %.2f"),
+        "Data": coluna_data("Data"),
         "Preço carregado": st.column_config.CheckboxColumn("Preço carregado"),
     },
 )
@@ -446,11 +463,10 @@ metricas_carteira = pd.DataFrame(
              "Dias com preço carregado"],
 )
 st.dataframe(
-    metricas_carteira,
+    formato.estilo_moeda(metricas_carteira, ["Valor (R$)"], "R$"),
     hide_index=True,
     column_config={
-        "Último dia": st.column_config.DateColumn("Último dia", format="DD/MM/YYYY"),
-        "Valor (R$)": st.column_config.NumberColumn("Valor (R$)", format="R$ %.2f"),
+        "Último dia": coluna_data("Último dia"),
         **{
             nome: st.column_config.NumberColumn(nome, format="percent")
             for nome in ("Retorno acumulado", "Excesso sobre o CDI", "Perda máxima")

@@ -6466,3 +6466,109 @@ pytest -q: 643 passed in 109.66s (0:01:49)
 
 ### Decisão humana
 Correção do placar aprovada, com a regra do quarto adendo ao RF-49 já commitada antes: dia comparado como o mais recente que a 24325 tem em comum com pelo menos uma outra carteira; carteiras sem esse dia fora com aviso do último dia; aviso sem tabela quando não há outra carteira com dia em comum ou quando a carteira da 24325 está fora. Testes novos falharam antes pelo motivo esperado e passaram depois.
+
+## 2026-11-30 — Etapa: correção de apresentação da T-54 (datas, moedas e cores do dashboard)
+
+### Prompt 1 (literal)
+
+```text
+Na conferência visual da T-54, com os dados reais, encontrei três problemas só de apresentação, sem mudança de regra: 1) as datas das tabelas aparecem como "2026-11-17 00:00:00" e o eixo do gráfico da P3 mostra horas ("03 AM", "06 AM"); as datas devem aparecer só como dia, no formato DD/MM/AAAA nas tabelas, e os eixos não devem mostrar horas; 2) os valores em reais aparecem com ponto decimal ("R$ 17.24") enquanto os percentuais usam vírgula ("10,93%"); padronize os valores em reais e em dólar com vírgula decimal e ponto de milhar (por exemplo "R$ 1.234,56" e "US$ 17,24"); 3) na P4, "Black White Rare" e "Uncommon" estão com a mesma cor; use uma escala de cores sem cores repetidas para as raridades. Faça a correção como fix da T-54, sem mudar nenhuma consulta nem regra. Escreva ou ajuste os testes que conferem esses formatos (por exemplo, a data sem horário e a vírgula decimal) e, se um teste existente quebrar só por causa do formato, mostre qual e por quê antes de mudar. Rode os testes do painel e o pytest inteiro, mostre a saída real, registre uma nota na T-54 em specs/tasks.md, acrescente a entrada em docs/prompts.md e proponha a mensagem de commit. Não acesse o bucket real e não abra o dashboard. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- **Testes escritos primeiro**, em `tests/unidade/test_painel_formato.py`:
+  - unidade: `formatar_moeda` ("R$ 1.234,56", "US$ 17,24", milhões, negativo, arredondamento para zero sem sinal e nulo vazio), cores das raridades sem repetição (inclusive com 35 raridades) e eixo de datas com rótulo %d/%m/%Y e marcas por dia inteiro;
+  - página (AppTest), com uma gold sintética de dez raridades (inclusive "Black White Rare" e "Uncommon") e um carteira.parquet com valores acima de R$ 1.000: colunas de data com `DateColumn` em DD/MM/YYYY nas seis tabelas com data; valores em moeda exibidos com vírgula decimal e ponto de milhar nas 12 colunas de moeda, em reais e em dólar (as carteiras sempre em reais); eixos de data com formato e marcas por dia e locale pt-BR nos gráficos; escala de cores da P4 com uma cor por raridade.
+- **Código:**
+  - módulo novo `src/painel/formato.py` com as funções de apresentação;
+  - em `dashboard/app.py`: `DateColumn` nas datas, o pandas Styler nos valores em moeda (no lugar de "R$ %.2f" e "dollar" do `NumberColumn`), `eixo_datas` e locale pt-BR em todos os gráficos e a escala de cores na P4.
+  - Nenhuma consulta de `src/painel/consultas.py` nem regra mudou.
+- **Ajustes durante a implementação:**
+  - o auxiliar do teste lia `proto.styler`, mas os valores exibidos pelo Styler ficam em `proto.arrow_data.styler`;
+  - a gold sintética traz o carteira.parquet vazio, então o teste ganhou uma carteira com linhas;
+  - o teste da moeda contava as colunas em reais duas vezes e conferia as carteiras com o padrão de US$.
+  - Os três ajustes foram nos testes novos, não no código.
+- Nenhum teste existente quebrou nem mudou.
+- **Fora da primeira rodada:** os índices base 100, a PTAX de venda da P3 e os percentuais ficaram como estavam; os índices e a PTAX entraram na segunda rodada (prompt 2, abaixo). A legenda do eixo e o locale dos gráficos não foram conferidos na tela, porque o dashboard não foi aberto; a conferência visual é da T-54.
+- Não houve acesso ao bucket, o dashboard não foi aberto e o `.env` não foi lido. Não houve git add, git commit nem git push.
+
+### Saída dos testes
+Antes do código (`pytest tests/unidade/test_painel_formato.py -q`):
+```text
+E   ImportError: cannot import name 'formato' from 'painel' (/workspaces/projeto-tcg-blk/src/painel/__init__.py)
+1 error in 1.02s
+```
+
+Com `src/painel/formato.py` e a página ainda sem mudança (falhas da página, motivo de cada uma):
+```text
+E                   AssertionError: ('data', None)
+E                   assert {} == {'type': 'dat... 'DD/MM/YYYY'}
+E               AssertionError: Preço médio (R$)
+E               assert None is not None
+E                   KeyError: 'axis'
+E       KeyError: 'scale'
+6 failed, 11 passed in 4.73s
+```
+
+Depois:
+```text
+pytest tests/unidade/test_painel_formato.py -q: 17 passed in 6.73s
+pytest tests/unidade/test_painel_*.py -q: 99 passed in 32.66s
+pytest -q: 660 passed in 106.69s (0:01:46)
+```
+
+Conferência dos testes novos contra a página antiga (`git stash` só de `dashboard/app.py`; os arquivos novos continuam presentes):
+```text
+6 failed, 11 passed in 5.17s
+```
+
+### Arquivos gerados
+- `src/painel/formato.py` (novo: moeda, datas, eixos, cores e locale)
+- `dashboard/app.py` (uso do `painel.formato` nas tabelas e nos gráficos)
+- `tests/unidade/test_painel_formato.py` (novo: 17 casos)
+- `specs/tasks.md` (nota de correção na T-54)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Correção de apresentação aprovada, a partir da conferência visual com os dados reais: datas só com o dia, sem horário, nas tabelas e nos eixos; valores em reais e em dólar com vírgula decimal; escala de cores da P4 sem cores repetidas. Nenhuma consulta nem regra mudou.
+
+### Prompt 2 (literal)
+
+```text
+Decisões: 1) acrescente src/painel/formato.py e tests/unidade/test_painel_formato.py à lista de arquivos da T-54 em specs/tasks.md; 2) padronize também com vírgula decimal os índices base 100 e a PTAX de venda (P2, P3 e onde mais aparecerem), com teste; 3) a mensagem de commit proposta está aprovada. Rode os testes do painel e o pytest inteiro, mostre a saída real e atualize a entrada em docs/prompts.md. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 2)
+- **Lista de arquivos da T-54:** entraram `src/painel/formato.py`, `tests/unidade/test_painel_formato.py` e `dashboard/app.py`. O `dashboard/app.py` também foi alterado nesta correção.
+- **Índices e PTAX:** `formatar_numero(valor, casas)` em `src/painel/formato.py`, e `estilo_moeda` ganhou o parâmetro `numeros` (coluna → casas decimais). Ficou assim:
+  - os índices base 100 da P2 ("Selados (índice)", "Raras (índice)") e da P3 ("<sigla> (índice)", "PTAX (índice)") com duas casas (hipótese, validação pendente);
+  - a "PTAX de venda" da P3 com quatro casas, como publicada pelo Banco Central;
+  - vírgula decimal e ponto de milhar nos dois casos.
+  
+  Os índices e a PTAX só aparecem nessas duas tabelas. Os eixos dos gráficos já usavam o locale pt-BR desde a primeira rodada.
+- **Testes novos:** test_numero_com_virgula_decimal (8 casos) e test_indices_e_ptax_com_virgula_decimal (reais e dólar). Contra a página sem a mudança (`git stash` só de `dashboard/app.py`), o teste da página falhou:
+  ```text
+  E               AssertionError: Selados (índice)
+  E               assert None is not None
+  2 failed, 25 deselected in 2.95s
+  ```
+- O filtro "Preço mínimo em US$ no primeiro dia", na barra lateral, continua com ponto ("0.00"): o `st.number_input` só aceita formato printf, sem vírgula decimal.
+- A "Decisão humana" acima, já preenchida pela aluna, não foi alterada.
+- A mensagem de commit foi aprovada no prompt 2. Não houve git add, git commit nem git push.
+
+### Saída dos testes (prompt 2)
+```text
+pytest tests/unidade/test_painel_formato.py -q: 27 passed in 9.14s
+pytest tests/unidade/test_painel_*.py -q: 109 passed in 37.09s
+pytest -q: 670 passed in 128.16s (0:02:08)
+```
+
+### Arquivos gerados (prompt 2)
+- `src/painel/formato.py` (`formatar_numero`, `CASAS_INDICE`, `CASAS_PTAX` e o parâmetro `numeros` de `estilo_moeda`)
+- `dashboard/app.py` (índices e PTAX formatados na P2 e na P3)
+- `tests/unidade/test_painel_formato.py` (dois testes novos, 27 casos no total)
+- `specs/tasks.md` (lista de arquivos e nota da T-54)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana (prompt 2)
+Correção de apresentação aprovada, a partir da conferência visual com os dados reais: datas só com o dia, em DD/MM/AAAA, nas tabelas e nos eixos; valores em reais e em dólar, índices e PTAX com vírgula decimal; escala de cores da P4 sem cores repetidas. Nenhuma consulta nem regra mudou. Módulo de formato e seus testes acrescentados à lista da T-54.
