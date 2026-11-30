@@ -3,14 +3,16 @@
 Grava as seis tabelas de gold.contrato.CONTRATO_GOLD em Parquet local, com os tipos exatos do contrato,
 e devolve os bytes de cada arquivo, no formato de painel.leitura.ler_gold. Na fato_preco_diario,
 ptax_venda_aplicada e a ptax_venda do dia e market_price_brl = market_price_usd x ptax_venda_aplicada
-(nulo quando um dos dois e nulo), como na gold (RF-34).
+(nulo quando um dos dois e nulo), como na gold (RF-34). Desde a T-52, devolve tambem "carteira": um
+carteira.parquet vazio com o contrato de gold.contrato.CONTRATO_CARTEIRA, porque o painel passou a ler a
+carteira junto com a gold (painel.leitura.baixar_gold_publicada, regra A da T-52).
 """
 
 from pathlib import Path
 
 import duckdb
 
-from gold.contrato import CONTRATO_GOLD
+from gold.contrato import CONTRATO_CARTEIRA, CONTRATO_GOLD
 
 # (group_id, nome, sigla, data_lancamento, responsavel, serie)
 COLECOES = [
@@ -67,5 +69,10 @@ def gravar_gold(
         caminho = Path(diretorio) / f"{tabela}.parquet"
         con.execute(f"COPY {tabela} TO '{caminho}' (FORMAT parquet)")
         gold[tabela] = caminho.read_bytes()
+    colunas = ", ".join(f"{nome} {tipo}" for nome, tipo in CONTRATO_CARTEIRA["carteira"])
+    con.execute(f"CREATE TABLE carteira ({colunas})")
+    caminho = Path(diretorio) / "carteira.parquet"
+    con.execute(f"COPY carteira TO '{caminho}' (FORMAT parquet)")
+    gold["carteira"] = caminho.read_bytes()
     con.close()
     return gold

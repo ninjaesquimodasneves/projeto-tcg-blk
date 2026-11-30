@@ -6134,3 +6134,79 @@ Plano da T-52 aprovado, e as regras A a F como você propôs (na E, padrão 15%)
 
 ### Decisão humana
 Regras encontradas no plano da T-52 escritas no RF-46 e no RF-47 antes do código: painel da carteira sempre em reais, com legenda; marca do dia com preço carregado quando a contagem acumulada aumenta; nota fixa sobre selado e cesta_raras com os números e a fonte das ADRs; taxa de venda de 15% como padrão do seletor. Carteira lida junto com a gold, com a mesma regra de falha; leitura.py acrescentado à T-52.
+## 2026-11-30 — Etapa: implementação da T-52 (painel da carteira)
+
+O pedido original da T-52 (prompt 1) e a aprovação do plano com as regras A a F (prompt 2) estão na entrada "segundo adendo de 2026-11-30 ao RF-46 e ao RF-47 (plano da T-52)".
+
+### Prompt 3 (literal)
+
+```text
+Spec e tasks commitados (db4b1ff). Pode implementar a T-52 conforme o plano aprovado, com as regras B a E do adendo de 2026-11-30 ao RF-46 e ao RF-47, a leitura da carteira em leitura.py (regra A), a ordem das carteiras da regra F e a linha .vscode/ no .gitignore. Se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele. Ao final, mostre a saída do pytest antes e depois, com a última linha da suíte inteira, e um resumo de até cinco linhas com a mensagem de commit proposta. Não acesse o bucket real e não abra o dashboard. Não rode git add, git commit nem git push.
+```
+
+### Prompt 4 (literal)
+
+```text
+Responda em português e mantenha em português todo o registro em docs/prompts.md e as notas em specs/tasks.md. Use a opção 1: gravar_gold em tests/unidade/gold_sintetica.py também grava um carteira.parquet vazio com o contrato da carteira, e test_leitura_da_gold_so_com_get em tests/unidade/test_painel_base.py passa a comparar só as seis tabelas da gold, sem mudar nenhuma outra asserção. Isso não conta como tentativa de correção, porque a causa foi a página passar a ler a carteira. Registre na nota da T-52 os dois arquivos de teste alterados e o motivo. Rode de novo os testes da T-52, os do painel (base e P1 a P5) e o pytest inteiro, mostre a saída real, marque a T-52 em specs/tasks.md e acrescente a entrada da implementação em docs/prompts.md. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- Os sete testes da lista da T-52 foram escritos primeiro, com um carteira.parquet sintético gravado com os tipos de `CONTRATO_CARTEIRA`: cinco carteiras, duas taxas e cinco dias (17/11 a 21/11).
+  - Na "propria" a 0%, dias_preco_carregado é 0, 0, 0, 1, 1, com marca só em 20/11.
+  - Na "propria" a 15%, é 1, 1, 1, 2, 2, com marca em d0 e em 20/11.
+  - As métricas do último dia da "propria" a 15% são de propósito diferentes de qualquer conta, para provar que o painel mostra o Parquet sem recalcular.
+- **Implementação:**
+  - `ler_carteira` em `src/painel/leitura.py`, e `baixar_gold_publicada` devolvendo também `"carteira"` (regra A);
+  - `serie_carteira` e `metricas_carteira` em `src/painel/consultas.py`, só leitura do carteira.parquet, com a ordem de `gold.carteira.CARTEIRAS` (regra F);
+  - seção "Carteiras de R$ 1.000" em `dashboard/app.py`, depois da P5, com as regras B a E;
+  - linha `.vscode/` no `.gitignore`.
+- No AppTest, o gráfico é lido pelo elemento `vega_lite_chart`: o título vem da spec em JSON e os pontos marcados vêm dos dados em Arrow.
+- **Testes existentes quebrados (prompt 3, "pare e me mostre"):** com a página lendo a carteira, 14 testes AppTest do painel (base e P1 a P5) falharam com `CatalogException: Table with name carteira does not exist!`, porque a gold sintética de `gravar_gold` só trazia as seis tabelas.
+  - Antes de mudar qualquer arquivo, um plugin temporário do pytest, fora do repositório, acrescentou uma carteira vazia à saída de `gravar_gold`: 65 passaram e só test_leitura_da_gold_so_com_get falhou (`ValueError: tabela fora do contrato da gold: 'carteira'`).
+  - O agente parou e mostrou três opções; a aluna escolheu a opção 1 (prompt 4).
+- **Opção 1 aplicada:** `gravar_gold` em `tests/unidade/gold_sintetica.py` devolve também um carteira.parquet vazio com o contrato da carteira, e test_leitura_da_gold_so_com_get em `tests/unidade/test_painel_base.py` compara só as seis tabelas da gold, sem mudar nenhuma outra asserção. Os arquivos de teste da P1 à P5 não mudaram.
+- Não houve acesso ao bucket, o dashboard não foi aberto e o `.env` não foi lido.
+
+### Saída dos testes
+Antes de qualquer mudança (`pytest -q`):
+```text
+620 passed in 95.25s (0:01:35)
+```
+
+Testes da T-52 antes do código (`pytest tests/unidade/test_painel_carteira.py -q`):
+```text
+FAILED tests/unidade/test_painel_carteira.py::test_leitura_da_carteira_so_com_get
+FAILED tests/unidade/test_painel_carteira.py::test_marca_so_no_dia_em_que_a_contagem_aumenta
+FAILED tests/unidade/test_painel_carteira.py::test_series_das_cinco_carteiras_com_e_sem_taxa
+FAILED tests/unidade/test_painel_carteira.py::test_metricas_exibidas - Attrib...
+FAILED tests/unidade/test_painel_carteira.py::test_dias_com_preco_carregado_marcados
+FAILED tests/unidade/test_painel_carteira.py::test_escolha_da_taxa_visivel - ...
+FAILED tests/unidade/test_painel_carteira.py::test_nota_selado_e_cesta_raras_em_caixa
+7 failed in 3.31s
+```
+
+Suíte inteira com o código da T-52, antes da opção 1 (`pytest -q`):
+```text
+14 failed, 613 passed in 101.64s (0:01:41)
+```
+
+Depois da opção 1:
+```text
+tests/unidade/test_painel_carteira.py: 7 passed in 4.90s
+tests/unidade/test_painel_base.py, test_painel_p1.py a test_painel_p5.py: 59 passed in 16.68s
+pytest -q: 627 passed in 98.07s (0:01:38)
+```
+
+### Arquivos gerados
+- `tests/unidade/test_painel_carteira.py`
+- `src/painel/leitura.py` (`ler_carteira`; `baixar_gold_publicada` com `"carteira"`)
+- `src/painel/consultas.py` (`serie_carteira`, `metricas_carteira`, `LinhaCarteira` e `MetricaCarteira`)
+- `dashboard/app.py` (seção das carteiras, `ROTULO_TAXA` e `NOTA_CARTEIRAS`)
+- `tests/unidade/gold_sintetica.py` (carteira.parquet vazio)
+- `tests/unidade/test_painel_base.py` (test_leitura_da_gold_so_com_get só com as seis tabelas da gold)
+- `.gitignore` (linha `.vscode/`)
+- `specs/tasks.md` (T-52 concluída, notas e rastreabilidade do RF-46, do RF-47 e do RNF-06)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Plano aprovado. Painel da carteira lendo o carteira.parquet publicado na mesma leitura com cache da gold, só com get, sem recalcular a carteira: valor diário das cinco carteiras em reais, seletor da taxa de venda com 15% como padrão, métricas do último dia e marca dos dias com preço carregado (20/11 na propria com os dados reais); nota sobre selado e cesta_raras em caixa, com a fonte das ADRs. Construtor da gold sintética passou a incluir uma carteira vazia, e o teste de leitura da T-46 passou a conferir só as seis tabelas da gold, porque a página agora lê também a carteira; nenhuma asserção das perguntas mudou. .vscode/ acrescentado ao .gitignore. Testes falharam antes pelo motivo esperado e passaram depois.

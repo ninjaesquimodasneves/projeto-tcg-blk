@@ -90,6 +90,7 @@ class _S3SoLeitura:
 
 
 def test_leitura_da_gold_so_com_get(gold):
+    gold = {t: gold[t] for t in CONTRATO_GOLD}  # so as seis tabelas da gold; a carteira e da T-52
     s3 = _S3SoLeitura(gold)
     lido = leitura.ler_gold(s3, "tcg")
     assert lido == gold

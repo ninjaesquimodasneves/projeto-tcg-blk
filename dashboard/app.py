@@ -1,14 +1,15 @@
-"""Dashboard da colecao BLK (groupId 24325): base com aviso, chave reais/dolar e filtro [RF-36, RF-38].
+"""Dashboard da colecao BLK (groupId 24325): base com aviso, chave reais/dolar e filtro [RF-36, RF-38, RF-46, RF-47].
 
 Abrir (so local, credenciais do ambiente): PYTHONPATH=src streamlit run dashboard/app.py
 A pagina so exibe: a leitura da gold publicada esta em painel.leitura (so get_object) e as contas em
-painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51.
+painel.consultas (DuckDB). P1 na T-47; P2 na T-48; P3 na T-49; P4 na T-50; P5 na T-51; carteiras na T-52.
 """
 
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+from gold.carteira import CARTEIRAS, TAXAS_VENDA
 from painel import consultas, leitura
 
 GROUP_ID = 24325
@@ -23,6 +24,19 @@ AVISO = (
     "- Câmbio e juros: PTAX e CDI desta coleção (Banco Central).\n"
     "- Dias sem coleta: lacunas declaradas, sem interpolar nem repetir o valor anterior.\n"
     "- Números sem fonte: valores marcados como hipótese."
+)
+
+# Painel da carteira (segundo adendo de 2026-11-30 ao RF-46 e ao RF-47)
+ROTULO_TAXA = {
+    0.0: "sem taxa de venda (0%)",
+    0.15: "com taxa de venda de 15% (hipótese, validação pendente; ADR 0004)",
+}
+NOTA_CARTEIRAS = (
+    "**Carteiras \"selado\" e \"cesta_raras\" em caixa.** Pela composição de d0 com os preços reais de "
+    "17/11/2026, o selado escolhido (630687) custa R$ 1.503,95 e as 10 cartas da cesta custam de R$ 245,81 a "
+    "R$ 3.477,66, todos acima do orçamento. Pela regra das unidades inteiras, \"selado\" e \"cesta_raras\" "
+    "ficaram com R$ 1.000,00 em caixa, rendendo CDI, e acompanham a carteira \"cdi\". Fonte: ADR 0002, "
+    "ADR 0003 e `docs/evidencias/T-44_primeira_gold.md`."
 )
 
 
@@ -356,4 +370,85 @@ else:
             "Volatilidade": st.column_config.NumberColumn("Volatilidade", format="percent"),
         },
     )
+
+# --- Carteiras de R$ 1.000 (RF-46, RF-47; segundo adendo de 2026-11-30): so o carteira.parquet, em reais ---
+st.header("Carteiras de R$ 1.000")
+st.caption(
+    "Valores sempre em reais (valor_brl, a única moeda do carteira.parquet): a chave em dólar e o filtro de "
+    "preço mínimo não se aplicam a este painel. Números lidos do carteira.parquet publicado, sem recalcular."
+)
+taxa = st.radio(
+    "Taxa de venda exibida",
+    options=list(TAXAS_VENDA),
+    index=list(TAXAS_VENDA).index(0.15),
+    format_func=ROTULO_TAXA.get,
+    horizontal=True,
+)
+rotulo_taxa = ROTULO_TAXA[taxa]
+serie_carteira = pd.DataFrame(
+    [(l.data, l.carteira, l.valor_brl, l.preco_carregado) for l in consultas.serie_carteira(con, taxa)],
+    columns=["Data", "Carteira", "Valor (R$)", "Preço carregado"],
+)
+serie_carteira["Data"] = pd.to_datetime(serie_carteira["Data"])
+cor_carteira = alt.Color("Carteira:N", title="Carteira", sort=list(CARTEIRAS))
+linhas_carteira = (
+    alt.Chart(serie_carteira)
+    .mark_line()
+    .encode(x=alt.X("Data:T", title="Data"), y=alt.Y("Valor (R$):Q", title="Valor (R$)"), color=cor_carteira)
+)
+marcas_carteira = (
+    alt.Chart(serie_carteira[serie_carteira["Preço carregado"]])
+    .mark_point(shape="diamond", size=120, filled=True)
+    .encode(
+        x="Data:T",
+        y="Valor (R$):Q",
+        color=cor_carteira,
+        tooltip=["Data:T", "Carteira:N", alt.Tooltip("Valor (R$):Q", format=",.2f")],
+    )
+)
+st.altair_chart(
+    (linhas_carteira + marcas_carteira).properties(title=f"Valor das carteiras por dia (R$), {rotulo_taxa}"),
+    width="stretch",
+)
+st.caption("Losango: dia com preço carregado (algum produto sem preço no dia, avaliado pelo último preço anterior).")
+st.caption(f"Valor diário por carteira (R$), {rotulo_taxa}. Preço carregado marcado na última coluna.")
+st.dataframe(
+    serie_carteira,
+    hide_index=True,
+    column_config={
+        "Data": st.column_config.DateColumn("Data", format="DD/MM/YYYY"),
+        "Valor (R$)": st.column_config.NumberColumn("Valor (R$)", format="R$ %.2f"),
+        "Preço carregado": st.column_config.CheckboxColumn("Preço carregado"),
+    },
+)
+st.caption(f"Métricas do último dia por carteira, {rotulo_taxa}, como estão no carteira.parquet.")
+metricas_carteira = pd.DataFrame(
+    [
+        {
+            "Carteira": m.carteira,
+            "Último dia": pd.Timestamp(m.data),
+            "Valor (R$)": m.valor_brl,
+            "Retorno acumulado": m.retorno_acumulado,
+            "Excesso sobre o CDI": m.excesso_cdi,
+            "Perda máxima": m.perda_maxima,
+            "Dias com preço carregado": m.dias_preco_carregado,
+        }
+        for m in consultas.metricas_carteira(con, taxa)
+    ],
+    columns=["Carteira", "Último dia", "Valor (R$)", "Retorno acumulado", "Excesso sobre o CDI", "Perda máxima",
+             "Dias com preço carregado"],
+)
+st.dataframe(
+    metricas_carteira,
+    hide_index=True,
+    column_config={
+        "Último dia": st.column_config.DateColumn("Último dia", format="DD/MM/YYYY"),
+        "Valor (R$)": st.column_config.NumberColumn("Valor (R$)", format="R$ %.2f"),
+        **{
+            nome: st.column_config.NumberColumn(nome, format="percent")
+            for nome in ("Retorno acumulado", "Excesso sobre o CDI", "Perda máxima")
+        },
+    },
+)
+st.info(NOTA_CARTEIRAS)
 con.close()

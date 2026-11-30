@@ -27,6 +27,10 @@ Nenhuma funcao aqui usa Streamlit: a pagina so exibe o que estas funcoes devolve
   retorno diario simples so entre dias de calendario seguidos com preco nos dois (preco zero no dia anterior
   nao gera retorno), retorno acumulado do primeiro ao ultimo dia com preco e desvio-padrao amostral dos
   retornos diarios; so pares com pelo menos 5 retornos e primeiro preco diferente de zero.
+- Carteiras (RF-46 e RF-47, segundo adendo de 2026-11-30): so leitura do carteira.parquet (RF-48), sempre em
+  reais, sem recalcular nada; uma taxa_venda por vez; marca de preco carregado quando dias_preco_carregado(D)
+  e maior que o do dia anterior da mesma carteira e taxa_venda, ou, em d0, maior que zero; metricas do ultimo
+  dia do carteira.parquet como estao gravadas. Ordem das carteiras: gold.carteira.CARTEIRAS (regra F).
 """
 
 import math
@@ -39,6 +43,7 @@ from pathlib import Path
 
 import duckdb
 
+from gold.carteira import CARTEIRAS
 from gold.decomposicao import decompor
 
 COLUNA_PRECO = {"brl": "market_price_brl", "usd": "market_price_usd"}
@@ -653,3 +658,59 @@ def retorno_volatilidade_p5(con, moeda: str, minimo_usd: float = 0.0) -> Resulta
         colecoes.append(ColecaoP5(group_id=g, sigla=colecao.sigla, cartas=cartas, fora=len(elegiveis) - cartas))
     linhas.sort(key=lambda l: (-l.retorno_acumulado, l.group_id, l.product_id, l.acabamento))  # regra 8
     return ResultadoP5(linhas=linhas, colecoes=colecoes)
+
+
+# --- Carteiras (RF-46, RF-47; segundo adendo de 2026-11-30) ---
+
+
+@dataclass(frozen=True)
+class LinhaCarteira:
+    data: date
+    carteira: str
+    valor_brl: float
+    preco_carregado: bool
+
+
+@dataclass(frozen=True)
+class MetricaCarteira:
+    data: date
+    carteira: str
+    valor_brl: float
+    retorno_acumulado: float
+    excesso_cdi: float
+    perda_maxima: float
+    dias_preco_carregado: int
+
+
+def _ordem_carteira() -> str:
+    """CASE com a posicao de cada carteira em CARTEIRAS (regra F, so apresentacao)."""
+    casos = " ".join(f"WHEN '{c}' THEN {i}" for i, c in enumerate(CARTEIRAS))
+    return f"CASE carteira {casos} ELSE {len(CARTEIRAS)} END"
+
+
+def serie_carteira(con, taxa_venda: float) -> list[LinhaCarteira]:
+    """Valor em reais de cada carteira por dia, de d0 ao ultimo dia, com a marca de preco carregado (RF-46)."""
+    sql = f"""
+        SELECT data, carteira, valor_brl,
+               dias_preco_carregado > lag(dias_preco_carregado, 1, 0)
+                   OVER (PARTITION BY carteira ORDER BY data) AS preco_carregado
+        FROM carteira
+        WHERE group_id = 24325 AND taxa_venda = ?
+        ORDER BY data, {_ordem_carteira()}, carteira
+    """
+    return [
+        LinhaCarteira(data=d, carteira=c, valor_brl=v, preco_carregado=bool(m))
+        for d, c, v, m in con.execute(sql, [taxa_venda]).fetchall()
+    ]
+
+
+def metricas_carteira(con, taxa_venda: float) -> list[MetricaCarteira]:
+    """Metricas do ultimo dia do carteira.parquet, por carteira, como estao gravadas (RF-47)."""
+    sql = f"""
+        SELECT data, carteira, valor_brl, retorno_acumulado, excesso_cdi, perda_maxima, dias_preco_carregado
+        FROM carteira
+        WHERE group_id = 24325 AND taxa_venda = ?
+          AND data = (SELECT max(data) FROM carteira WHERE group_id = 24325 AND taxa_venda = ?)
+        ORDER BY {_ordem_carteira()}, carteira
+    """
+    return [MetricaCarteira(*linha) for linha in con.execute(sql, [taxa_venda, taxa_venda]).fetchall()]
