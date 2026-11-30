@@ -6571,4 +6571,4 @@ pytest -q: 670 passed in 128.16s (0:02:08)
 - `docs/prompts.md` (esta entrada)
 
 ### Decisão humana (prompt 2)
-Correção de apresentação aprovada, a partir da conferência visual com os dados reais: datas só com o dia, em DD/MM/AAAA, nas tabelas e nos eixos; valores em reais e em dólar, índices e PTAX com vírgula decimal; escala de cores da P4 sem cores repetidas. Nenhuma consulta nem regra mudou. Módulo de formato e seus testes acrescentados à lista da T-54.
+Aprovado. Índices base 100 da P2 e da P3 com duas casas e PTAX de venda com quatro casas, como o Banco Central publica, todos com vírgula decimal; módulo de formato e seus testes na lista da T-54. O filtro de preço mínimo da barra lateral continua com ponto, por limitação do campo do Streamlit.
