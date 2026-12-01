@@ -6695,3 +6695,69 @@ pytest tests/unidade/test_evidencias.py -q
 
 ### Decisão humana
 ATAM aprovado com oito cenários reais do projeto, cada um ligado a requisitos, evidências e commits: atraso do agendador, lake fora do ar, Set-Cookie nos cassetes, colegas fora do contrato ou desatualizados, group_id como BIGINT, datas anteriores à primeira PTAX, reexecução e carteiras em caixa. Prioridades da árvore de utilidade aprovadas. Com a mentoria cancelada, decisão da aluna em 01/12: manter a regra literal das carteiras selado e cesta_raras como limitação conhecida; ADRs 0002 e 0003 atualizadas.
+
+## 2026-12-01 — Etapa: rastreabilidade (docs/03_rastreabilidade.md)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de qualidade que monta a rastreabilidade de um projeto a partir dos artefatos reais, sem inventar ligações. Nesta etapa você só escreve documentação; não altera código nem testes.
+
+[R] Pedido
+1. Corrija a nota de 2026-11-25 da T-39 em specs/tasks.md: troque "a questão será levada ao professor na mentoria de 05/12/2026" pela decisão de 2026-12-01 (regra literal mantida para a entrega, como limitação conhecida, conforme as ADRs 0002 e 0003).
+2. Escreva docs/03_rastreabilidade.md com:
+   - uma tabela objetivo → requisitos (OBJ-01 a OBJ-09, de docs/01_objetivos_negocio.md);
+   - a matriz principal, uma linha por requisito (RF-01 a RF-50 e RNF-01 a RNF-07): título curto, objetivo de origem, tarefas, testes que o provam (nome do teste e arquivo), evidência real (arquivo em docs/evidencias/, quando houver), ADR (quando houver) e situação (ativo, substituído, como o RF-25);
+   - uma tabela das perguntas do dashboard e do desafio (P1 a P5, carteira e placar) → requisitos → seção do dashboard → print da T-54;
+   - uma seção "Lacunas da rastreabilidade" listando qualquer requisito sem teste, sem tarefa ou sem evidência, sem esconder nada;
+3. Para conferir, liste os testes reais com pytest --collect-only -q e confirme que cada teste citado na matriz existe; mostre quantos testes a suíte tem e rode pytest -q, mostrando a última linha;
+4. Mostre a seção "Lacunas da rastreabilidade" antes de gravar e espere minha confirmação; depois grave, acrescente esta etapa em docs/prompts.md e proponha a mensagem de commit.
+
+[A] Ajustes
+- Use só o que está em specs/spec.md, specs/tasks.md, docs/adr/, docs/evidencias/, docs/prompts.md, os testes e o git log.
+- Não invente teste, evidência nem commit; o que não encontrar vai para as lacunas.
+- Não altere código nem testes. Não acesse o bucket. Não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+
+[T] Tipo de saída
+A seção de lacunas para a minha revisão; depois, o arquivo gravado, a saída do pytest e a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/tasks.md, docs/adr/, docs/evidencias/, docs/02_atam.md e a pasta tests/ antes de começar. Pare ao final.
+```
+
+### Prompt 2 (literal)
+
+```text
+Lacunas aprovadas como estão. Grave docs/03_rastreabilidade.md, acrescente esta etapa em docs/prompts.md e pare. Nas próximas etapas vamos fechar três lacunas (evidência do job gold no Actions, consulta de zeros na silver real do RF-19 e exibição dos dias desde o lançamento do RF-36), e cada uma vai atualizar esta seção. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- **Nota da T-39:** a nota de 2026-11-25 em `specs/tasks.md` passou a citar a decisão da aluna de 2026-12-01 (regra literal mantida para a entrega, como limitação conhecida), no lugar da mentoria.
+- **Como a matriz foi montada:**
+  - a matriz sai das três tabelas de rastreabilidade de `specs/tasks.md`, e a tabela objetivo → requisitos sai da linha "Origem:" de cada requisito da spec;
+  - a evidência de cada requisito vem do cabeçalho de cada arquivo de `docs/evidencias/` e das notas das tarefas;
+  - as ADRs vêm da seção "Requisitos e cenários relacionados" de cada ADR.
+- **Conferência dos testes:** os 56 testes citados na matriz existem no `pytest --collect-only`. O único nome das tabelas que não existe, `test_workflow_tem_cron_17_21_e_dispatch`, já está marcado como substituído (lacuna 4.3).
+- **Nomes repetidos:** quando o mesmo nome de teste existe em mais de um arquivo, o arquivo foi escolhido pela tarefa do requisito; quando todos provam o requisito, todos foram listados.
+- **Títulos das seções:** os títulos da tabela da seção 3 foram conferidos em `dashboard/app.py`.
+- **Lacunas a fechar nas próximas etapas:** evidência do job gold no Actions (RF-50, T-45), consulta de zeros na silver real (RF-19) e exibição dos dias desde o lançamento (RF-36). Cada uma vai atualizar a seção 4.
+- **Sem acesso:** nenhum código nem teste mudou, o bucket não foi acessado, o `.env` não foi lido e não houve git add, git commit nem git push.
+
+### Saída dos testes
+```text
+pytest --collect-only -q
+670 tests collected in 6.21s
+
+pytest -q
+670 passed in 129.87s (0:02:09)
+```
+
+### Arquivos gerados
+- `docs/03_rastreabilidade.md` (novo)
+- `specs/tasks.md` (nota de 2026-11-25 da T-39)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Matriz de rastreabilidade aprovada: objetivos, os 57 requisitos com tarefas, testes conferidos contra a suíte (670 testes), evidências e ADRs, e as perguntas do dashboard ligadas aos prints da T-54. Lacunas registradas sem esconder nada; três serão fechadas nas próximas etapas (job gold no Actions, zeros na silver real do RF-19 e dias desde o lançamento no dashboard). Nota da T-39 corrigida para a decisão de 01/12.
