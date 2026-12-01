@@ -6572,3 +6572,40 @@ pytest -q: 670 passed in 128.16s (0:02:08)
 
 ### Decisão humana (prompt 2)
 Aprovado. Índices base 100 da P2 e da P3 com duas casas e PTAX de venda com quatro casas, como o Banco Central publica, todos com vírgula decimal; módulo de formato e seus testes na lista da T-54. O filtro de preço mínimo da barra lateral continua com ponto, por limitação do campo do Streamlit.
+
+## 2026-12-01 — Etapa: conferência final da T-54 (evidência do dashboard)
+
+### Prompt 1 (literal)
+
+```text
+Primeiro, mova as duas subpastas de docs/evidencias/T-54_dashboard/T-54/ para docs/evidencias/T-54_dashboard/ e apague a pasta T-54 que ficar vazia (são arquivos novos, ainda sem commit). Depois, execute a conferência final da T-54 de specs/tasks.md e registre a evidência. A conferência visual foi feita pela aluna, com o dashboard aberto sobre a gold real, e os prints estão em docs/evidencias/T-54_dashboard/, em duas subpastas: a primeira conferência (30/11) e a conferência final (01/12). Escreva docs/evidencias/T-54_conferencia_dashboard.md com:
+1. a data, o comando usado para abrir o dashboard e a lista dos prints de cada subpasta, cada um com uma linha dizendo o que mostra;
+2. a lista do que a aluna conferiu, com o resultado: aviso dos limites do dado; série com a lacuna de 20/11; P1 com imagem, link e decomposição (conferida à mão na primeira linha: Zekrom ex com +15,77% em dólar, câmbio −4,18% e +10,93% em reais); P2 com "0 cartas fora"; P3 com a DRI fora do padrão e o dia base; P4 com as cores distintas; P5 trocando para dólar com a chave e a DRI entrando em dólar; carteiras com o losango em 20/11 na propria e a nota sobre selado e cesta_raras; placar com tabela, a DRI e a MEG fora com o aviso do último dia;
+3. os problemas encontrados na primeira conferência e os commits que os corrigiram (placar sem dia em comum: deb26f9 e 77c5269; datas, moedas e cores: 2f90b0d e 98dfb9a);
+4. as limitações conhecidas: o campo do filtro de preço mínimo usa ponto decimal por limitação do Streamlit; carteiras e placar ficam sempre em reais, por decisão da spec; imagens ausentes em algumas cartas na fonte.
+Antes de salvar, abra cada imagem de docs/evidencias/T-54_dashboard/ e confirme que nenhuma mostra credencial, endpoint ou nome de bucket, e rode pytest tests/unidade/test_evidencias.py -q. Marque a T-54 como concluída em specs/tasks.md, acrescente este prompt em docs/prompts.md e proponha a mensagem de commit. Não acesse o bucket, não leia o .env e não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- **Pastas:** `1_primeira_conferencia_2026-11-30/` (14 prints) e `2_conferencia_final_2026-12-01/` (6 prints) foram movidas para `docs/evidencias/T-54_dashboard/`, e a pasta `T-54/`, vazia, foi removida com `rmdir`.
+- **Imagens:** as 20 imagens foram abertas uma a uma. Nenhuma mostra credencial, endpoint ou nome de bucket. O único caminho que aparece é o padrão `gold_turma/carteira/group_id=<id>/carteira.parquet`, na legenda do placar.
+- **Zekrom ex:** a conta da primeira linha da P1 confere: (1 + 0,1577) × (1 − 0,0418) − 1 = 0,1093, com efeito cruzado de −0,66%, como na tela.
+- **Nome da evidência:** a lista de arquivos da T-54 previa `docs/evidencias/T-54_dashboard.md`. Usei `docs/evidencias/T-54_conferencia_dashboard.md`, o nome pedido no prompt, e atualizei a lista em `specs/tasks.md`.
+- **Sem acesso:** o bucket não foi acessado, o `.env` não foi lido, nenhum código mudou e não houve git add, git commit nem git push.
+
+### Saída dos testes
+```text
+pytest tests/unidade/test_evidencias.py -q
+...............                                                          [100%]
+15 passed in 0.64s
+```
+
+### Arquivos gerados
+- `docs/evidencias/T-54_conferencia_dashboard.md` (novo)
+- `docs/evidencias/T-54_dashboard/1_primeira_conferencia_2026-11-30/` (14 prints, movidos)
+- `docs/evidencias/T-54_dashboard/2_conferencia_final_2026-12-01/` (6 prints, movidos)
+- `specs/tasks.md` (T-54 concluída, lista de arquivos e nota)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Conferência visual do dashboard aprovada sobre a gold real: aviso, lacuna de 20/11, as cinco perguntas, a troca para dólar, o painel da carteira com o preço carregado em 20/11 e o placar da turma. Os problemas da primeira conferência (placar vazio, formato de datas e moedas e cores repetidas na P4) foram corrigidos em commits próprios antes desta evidência. Prints das duas rodadas salvos em docs/evidencias/T-54_dashboard/, sem credenciais.
