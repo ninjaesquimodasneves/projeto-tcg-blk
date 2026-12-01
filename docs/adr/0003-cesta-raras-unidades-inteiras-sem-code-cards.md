@@ -40,15 +40,15 @@ Aceita em 2026-11-25 pela aluna (T-39), antes de qualquer cálculo da carteira (
   - As cartas mais valiosas da coleção custam várias vezes os R$ 100 reservados a cada uma.
 
 ## Riscos
-- **Carteira sem exposição a cartas.** Com os preços reais de 17/11 ela fica toda em caixa (carta mais barata do top 10 a R$ 245,81 contra R$ 100). A questão será levada ao professor na mentoria de 05/12/2026.
+- **Carteira sem exposição a cartas.** Com os preços reais de 17/11 ela fica toda em caixa (carta mais barata do top 10 a R$ 245,81 contra R$ 100). Decisão da aluna em 2026-12-01: a regra literal fica mantida para a entrega, como limitação conhecida e justificada, porque é a regra do enunciado e o resultado em caixa é consequência dos preços reais de 17/11.
 - **Preço de d0 de cartas pouco negociadas** pode distorcer a escolha do top 10.
 - **Empates** de preço entre pares: tratados pelo desempate, mas dependem do arredondamento do market_price na fonte.
 
 ## Evidência necessária
 - T-40: teste de unidade com preços sintéticos de d0 (Code Card fora, unidades inteiras, sobra em caixa, carta acima de R$ 100 com 0 unidades, desempate) e o teste "sem futuro".
 - T-44: composição real em d0, conferindo 0 unidades nos 10 pares e R$ 1.000 em caixa.
-- Posição do professor na mentoria de 05/12/2026.
+- Decisão da aluna de 2026-12-01 de manter a regra literal para a entrega.
 
 ## Condição de revisão
-- Se o professor definir outra regra, a spec ganha um adendo e esta ADR é revista antes da entrega.
+- Se o professor definir outra regra antes da entrega, a spec ganha um adendo e esta ADR é revista.
 - Revisar também se o contrato da turma mudar a forma de identificar os Code Cards.

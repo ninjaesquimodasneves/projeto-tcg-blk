@@ -6609,3 +6609,89 @@ pytest tests/unidade/test_evidencias.py -q
 
 ### Decisão humana
 Conferência visual do dashboard aprovada sobre a gold real: aviso, lacuna de 20/11, as cinco perguntas, a troca para dólar, o painel da carteira com o preço carregado em 20/11 e o placar da turma. Os problemas da primeira conferência (placar vazio, formato de datas e moedas e cores repetidas na P4) foram corrigidos em commits próprios antes desta evidência. Prints das duas rodadas salvos em docs/evidencias/T-54_dashboard/, sem credenciais.
+
+## 2026-12-01 — Etapa: validação ATAM (docs/02_atam.md)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um arquiteto de software de dados que conduz uma avaliação ATAM honesta, ligando cada cenário a decisões, evidências e requisitos reais do projeto. Nesta tarefa você só escreve documentação; não altera código.
+
+[R] Pedido
+Escreva docs/02_atam.md, seguindo o método das aulas (Aula 01 e Aula 08). Siga esta ordem:
+1. mostre o rascunho completo e espere minha confirmação;
+2. grave o arquivo, acrescente este prompt em docs/prompts.md e proponha a mensagem de commit.
+Antes, corrija em docs/evidencias/T-54_conferencia_dashboard.md a explicação da DRI: ela não tem preço em reais porque todas as suas datas (03 a 15/11) são anteriores à primeira PTAX da coleção, em 17/11 (risco da ADR 0001, confirmado na T-44).
+
+[E] Exemplos
+Seções esperadas:
+- drivers de negócio (personas e objetivos de docs/00_persona.md e docs/01_objetivos_negocio.md);
+- árvore de utilidade com os atributos de qualidade (continuidade da série, correção do dado, idempotência, isolamento da coleção no lake compartilhado, compatibilidade com a turma, segurança de segredos, rastreabilidade, testabilidade), cada folha com prioridade (importância e dificuldade);
+- cenários de qualidade no formato estímulo, fonte, ambiente, artefato, resposta e medida, usando os casos reais do projeto, cada um com a evidência e o commit:
+  atraso de 5 a 8 h do agendador do GitHub Actions em 17 e 18/11 (resposta: nova definição de D na T-28);
+  lake da turma fora do ar em 20 e 21/11 (lacuna de 20/11 declarada no README, sem dado inventado);
+  Set-Cookie do BCB nos cassetes, barrado pelo teste de segredos na T-12;
+  silver de colega fora do contrato ou desatualizada (exclusão com aviso, T-29, T-53 e correção do placar);
+  group_id lido como BIGINT por causa do particionamento hive (achado da T-22, tratado na T-29);
+  datas de colegas anteriores à primeira PTAX (risco da ADR 0001, confirmado na T-44);
+  reexecução de qualquer etapa (idempotência e recusa de sobrescrita no raw);
+  carteiras selado e cesta_raras em caixa pela regra das unidades inteiras (ADRs 0002 e 0003);
+- abordagens arquiteturais e decisões ligadas a cada cenário (ADRs 0001 a 0005 e escolhas do specs/plan.md);
+- pontos de sensibilidade, pontos de troca (trade-offs), riscos e não-riscos, separados;
+- temas de risco e o que fica como limitação conhecida para a entrega (por exemplo: atualização do TCGCSV às 20h UTC como hipótese; taxa de venda de 15% como hipótese; mínimo de 5 retornos na P5; dashboard só local).
+
+[A] Ajustes
+- Use só fatos do repositório: spec, plano, tarefas, ADRs, evidências e o registro de prompts; números sem fonte marcados como "hipótese, validação pendente".
+- Cite os requisitos (RF e RNF) e os arquivos de evidência em cada cenário.
+- Não invente datas, commits nem medidas; se não encontrar a evidência de algo, diga que não encontrou.
+- Não altere código nem testes.
+- Não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+
+[T] Tipo de saída
+O rascunho do docs/02_atam.md e, depois da minha confirmação, o arquivo gravado e a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, docs/00_persona.md, docs/01_objetivos_negocio.md, specs/spec.md, specs/plan.md, specs/tasks.md, docs/adr/, docs/evidencias/, README.md e docs/prompts.md antes de começar. Pare ao final.
+```
+
+### Prompt 2 (literal)
+
+```text
+Rascunho aprovado, com estas mudanças:
+1. A mentoria de 05/12/2026 foi cancelada para a aluna. Decisão da aluna: a regra literal das carteiras selado e cesta_raras fica mantida para a entrega, como limitação conhecida e justificada (é a regra do enunciado, e o resultado em caixa é consequência dos preços reais de 17/11). Atualize as ADRs 0002 e 0003: troque as menções à mentoria por essa decisão de 2026-12-01; na Condição de revisão, deixe "se o professor definir outra regra antes da entrega, a spec ganha um adendo e esta ADR é revista". No ATAM, ajuste C8, R6, as limitações e a seção 11 da mesma forma, sem citar mentoria.
+2. No cabeçalho e na seção 11, troque a frase sobre o material das aulas por: "A estrutura segue o método ATAM da disciplina, com as seções definidas pela aluna nesta etapa."
+3. Prioridades da árvore de utilidade aprovadas como estão.
+Grave docs/02_atam.md e as ADRs, rode pytest tests/unidade/test_adr.py -q e tests/unidade/test_evidencias.py -q, mostre a saída, acrescente esta etapa em docs/prompts.md e pare. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- **DRI na evidência da T-54:** a explicação da P5 em dólar foi corrigida em `docs/evidencias/T-54_conferencia_dashboard.md`. Todas as datas da DRI (03/11 a 15/11/2026) são anteriores à primeira PTAX da coleção, em 17/11/2026, então o preço em reais fica nulo (risco da ADR 0001, confirmado na T-44: 5.785 linhas da 24269). Como a T-54 já tinha commit (`30c34b0`), a correção fica fora do commit dela.
+- **Fontes do ATAM:** os oito cenários citam requisitos, arquivos de evidência e commits tirados do `git log`. O que não foi encontrado no repositório está na seção 11.
+- **C3:** quem barrou o Set-Cookie na T-12 foi o `test_cassetes_sem_authorization`, da suíte de contrato, e não o `test_evidencias.py`.
+- **C4:** nenhuma silver de colega ficou fora do contrato no bucket real (T-44). A regra só foi exercitada com dados sintéticos; o caso real é o de carteiras desatualizadas (DRI e MEG no placar).
+- **ADRs 0002 e 0003:** as menções à mentoria em Riscos e em Evidência necessária foram trocadas pela decisão de 2026-12-01, e a Condição de revisão ficou com o texto pedido. As notas antigas da T-39 em `specs/tasks.md` e as entradas anteriores deste registro, que citam a mentoria, não foram alteradas.
+- **Seção 11 do ATAM:** a linha sobre a posição do professor saiu, porque passou a ser decisão da aluna (C8, R6 e limitações).
+- **Sem acesso:** nenhum código nem teste mudou, o bucket não foi acessado, o `.env` não foi lido e não houve git add, git commit nem git push.
+
+### Saída dos testes
+```text
+pytest tests/unidade/test_adr.py -q
+.......                                                                  [100%]
+7 passed in 0.03s
+
+pytest tests/unidade/test_evidencias.py -q
+...............                                                          [100%]
+15 passed in 0.52s
+```
+
+### Arquivos gerados
+- `docs/02_atam.md` (novo)
+- `docs/adr/0002-carteira-selado-sem-case-display.md` (decisão de 2026-12-01 e Condição de revisão)
+- `docs/adr/0003-cesta-raras-unidades-inteiras-sem-code-cards.md` (decisão de 2026-12-01 e Condição de revisão)
+- `docs/evidencias/T-54_conferencia_dashboard.md` (explicação da DRI na P5)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+ATAM aprovado com oito cenários reais do projeto, cada um ligado a requisitos, evidências e commits: atraso do agendador, lake fora do ar, Set-Cookie nos cassetes, colegas fora do contrato ou desatualizados, group_id como BIGINT, datas anteriores à primeira PTAX, reexecução e carteiras em caixa. Prioridades da árvore de utilidade aprovadas. Com a mentoria cancelada, decisão da aluna em 01/12: manter a regra literal das carteiras selado e cesta_raras como limitação conhecida; ADRs 0002 e 0003 atualizadas.
