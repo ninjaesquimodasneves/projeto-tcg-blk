@@ -6842,3 +6842,42 @@ Aprovado. Antes do commit, atualize o docs/02_atam.md: no risco R8 e na seção 
 
 ### Decisão humana
 Lacunas do job gold e do preço nulo fechadas com dados reais: job gold em sucesso da execução #41 à #55, com 29 s a 63 s contra o timeout de 15 minutos; nenhuma ocorrência de preço zero nas 13 partições da silver real, e os nulos de direct_low_price batem com o raw. Limite registrado: as quatro colunas principais nunca vieram nulas na fonte, então a regra delas segue provada pelos testes de unidade. Risco R8 do ATAM atualizado com a medida.
+
+## 2026-12-01 — Etapa: spec, adendo de 2026-12-01 ao RF-36 (dias desde o lançamento no dashboard)
+
+### Prompt 1 (literal)
+
+```text
+Spec do adendo de 2026-12-01 ao RF-36 commitada. Implemente a exibição dos dias desde o lançamento, fechando a lacuna do RF-36 em docs/03_rastreabilidade.md, conforme este plano já aprovado:
+- uma legenda logo abaixo do título e acima do aviso "Limites do dado", no formato "Lançada em DD/MM/AAAA · N dias até o último dia coletado (DD/MM/AAAA)", reservando o lugar com st.empty() e preenchendo depois da leitura da gold;
+- reaproveite consultas.dias_desde_o_lancamento(con, 24325), sem consulta nova nem coluna nova na gold;
+- acrescente formatar_data(d) em src/painel/formato.py (DD/MM/AAAA) e use formatar_numero(n, 0) para N;
+- a legenda não depende da chave reais/dólar nem do filtro de preço mínimo (adendo ao RF-36); se a coleção não tiver nenhuma linha de preço, a legenda é omitida, como proteção.
+Escreva primeiro os testes test_lancamento_e_dias_ate_o_ultimo_dia_abaixo_do_titulo e test_linha_do_lancamento_nao_muda_com_a_chave_nem_com_o_filtro em tests/unidade/test_painel_base.py e test_data_em_dd_mm_aaaa em tests/unidade/test_painel_formato.py; rode e mostre que falham pelo motivo esperado; implemente; rode os testes do painel e o pytest inteiro e mostre a última linha. Se um teste existente quebrar por causa da página ganhar mais elementos, pare e me mostre antes de mudar o arquivo dele. Depois, atualize a linha do RF-36 e a seção de lacunas em docs/03_rastreabilidade.md, registre uma nota na T-46 em specs/tasks.md, acrescente esta etapa em docs/prompts.md e proponha a mensagem de commit. Não acesse o bucket real, não abra o dashboard, não leia o .env e não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 1)
+- **Parada antes do código:** o adendo de 2026-12-01 ao RF-36 não estava em `specs/spec.md`. O RF-36 tinha só o texto original, o último commit da spec era o `deb26f9` (T-53) e a árvore de trabalho estava limpa. Pelo AGENTS.md (nenhum código sem requisito commitado), nenhum teste nem código foi escrito, e o agente perguntou se a aluna commitaria o adendo ou se o agente deveria redigi-lo.
+
+### Prompt 2 (literal)
+
+```text
+Opção 2. Redija o adendo de 2026-12-01 ao RF-36 em specs/spec.md: o dashboard exibe, abaixo do título, a data de lançamento e os dias desde o lançamento até o último dia com preço da coleção, sem depender da chave reais/dólar nem do filtro de preço mínimo; acrescente na Verificação os três testes do plano. A omissão da legenda quando a coleção não tem preço é só proteção e não entra na spec. Edite apenas specs/spec.md, acrescente esta mudança em docs/prompts.md e pare, sem criar código. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 2)
+- **RF-36:** três itens "E (adendo de 2026-12-01)" e o motivo do adendo:
+  - a linha fica logo abaixo do título e acima do aviso dos limites do dado (RF-38), com a data de lançamento da 24325 e os dias até o último dia com preço da coleção (a maior data da fato_preco_diario da 24325), no formato "Lançada em DD/MM/AAAA · N dias até o último dia coletado (DD/MM/AAAA)", com N com ponto de milhar e sem casas decimais;
+  - N vem da consulta do próprio RF-36, sem consulta nova nem coluna nova na gold;
+  - o texto é o mesmo com qualquer posição da chave reais/dólar e qualquer filtro de preço mínimo.
+- **Verificação do RF-36:** acrescidos os três testes do plano: test_lancamento_e_dias_ate_o_ultimo_dia_abaixo_do_titulo, test_linha_do_lancamento_nao_muda_com_a_chave_nem_com_o_filtro e test_data_em_dd_mm_aaaa.
+- **Cabeçalho da spec:** o histórico de adendos ganhou "Adendo de 2026-12-01 (RF-36: ...)".
+- **Fora da spec, por decisão da aluna:** a omissão da linha quando a coleção não tem nenhuma linha de preço (só proteção de implementação).
+- **Sem alterações:** nenhum código nem teste foi criado, e não houve git add, git commit nem git push.
+
+### Arquivos gerados
+- `specs/spec.md` (RF-36 e histórico de adendos no cabeçalho)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Regra encontrada no plano da exibição do RF-36 escrita na spec antes do código: o dashboard mostra, abaixo do título, a data de lançamento e os dias até o último dia com preço da coleção, sem depender da chave reais/dólar nem do filtro de preço mínimo.
