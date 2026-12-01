@@ -4,7 +4,7 @@ name: coleta
 
 on:
   schedule:
-    # RF-12: quatro horarios na noite, todos na janela de 20:00 a 02:59 UTC do RF-25.
+    # RF-12: quatro horarios na noite; D = data UTC de (instante - 20 h) (RF-05, T-28), mesmo se a execucao atrasar.
     # A primeira execucao grava; as seguintes registram ja_existia sem GET (RF-26).
     - cron: "17 21 * * *"   # 18h17 em Sao Paulo
     - cron: "47 22 * * *"   # 19h47 em Sao Paulo
