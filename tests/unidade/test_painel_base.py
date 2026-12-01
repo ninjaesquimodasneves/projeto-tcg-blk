@@ -1,4 +1,4 @@
-"""T-46: base do dashboard [RF-36, RF-38; adendo de 2026-11-27 ao RF-38].
+"""T-46: base do dashboard [RF-36, RF-38; adendo de 2026-11-27 ao RF-38; adendo de 2026-12-01 ao RF-36].
 
 Gold sintetica gravada em Parquet local (tmp_path) com os tipos de gold.contrato; sem rede, sem .env e
 sem bucket. As consultas sao testadas sem Streamlit; a pagina, com streamlit.testing.v1.AppTest e a
@@ -211,3 +211,39 @@ def test_dias_desde_o_lancamento_2025_07_18_a_2026_11_17_da_487(con):
     assert dias[date(2026, 11, 21)] == 491
     colunas = {c for t in CONTRATO_GOLD for c, _ in CONTRATO_GOLD[t]}
     assert not any("dias" in c or "lancamento" in c and c != "data_lancamento" for c in colunas)
+
+
+# --- lancamento e dias ate o ultimo dia coletado (adendo de 2026-12-01 ao RF-36) ---
+
+# dim_colecao sintetica: 24325 lancada em 2025-07-18; ultimo dia da 24325 na fato: 2026-11-21 (491 dias)
+LINHA_LANCAMENTO = "Lançada em 18/07/2025 · 491 dias até o último dia coletado (21/11/2026)"
+
+
+def _textos_em_ordem(at) -> list[tuple[str, str]]:
+    """(tipo, texto) dos elementos do corpo da pagina, na ordem em que aparecem."""
+    return [(el.type, str(el.value)) for el in at.main if hasattr(el, "value")]
+
+
+def test_lancamento_e_dias_ate_o_ultimo_dia_abaixo_do_titulo(app):
+    at = app.run()
+    assert not at.exception
+    assert [c.value for c in at.caption].count(LINHA_LANCAMENTO) == 1
+    ordem = _textos_em_ordem(at)
+    titulo = next(i for i, (_, v) in enumerate(ordem) if v == "Coleção SV: Black Bolt (BLK)")
+    linha = next(i for i, (_, v) in enumerate(ordem) if v == LINHA_LANCAMENTO)
+    aviso = next(i for i, (_, v) in enumerate(ordem) if v.startswith("**Limites do dado**"))
+    assert titulo + 1 == linha and linha + 1 == aviso, ordem[:4]
+
+
+def test_linha_do_lancamento_nao_muda_com_a_chave_nem_com_o_filtro(app):
+    at = app.run()
+    assert not at.exception
+    (chave,) = at.toggle
+    (minimo,) = at.number_input
+    for em_dolar, minimo_usd in ((False, 0.0), (True, 0.0), (False, 5.0), (True, 5.0)):
+        at = chave.set_value(em_dolar).run()
+        at = at.number_input[0].set_value(minimo_usd).run()
+        assert not at.exception
+        assert at.toggle[0].value is em_dolar and at.number_input[0].value == minimo_usd
+        assert LINHA_LANCAMENTO in [c.value for c in at.caption], (em_dolar, minimo_usd)
+        chave = at.toggle[0]

@@ -7,6 +7,7 @@
 - Índices base 100 (P2 e P3) com duas casas e PTAX de venda (P3) com quatro casas, também com vírgula decimal e
   ponto de milhar.
 - Raridades da P4 com uma cor por raridade, sem repetição.
+- Datas em texto (linha do lançamento, adendo de 2026-12-01 ao RF-36) em DD/MM/AAAA.
 """
 
 import colorsys
@@ -18,6 +19,7 @@ import pandas as pd
 
 FORMATO_DATA_TABELA = "DD/MM/YYYY"  # sintaxe do st.column_config.DateColumn
 FORMATO_DATA_EIXO = "%d/%m/%Y"  # sintaxe do d3-time-format
+FORMATO_DATA_TEXTO = "%d/%m/%Y"  # sintaxe do strftime
 CASAS_INDICE = 2  # escolha de apresentação (hipótese, validação pendente)
 CASAS_PTAX = 4  # a PTAX é publicada pelo Banco Central com quatro casas decimais
 MAX_MARCAS_EIXO = 10  # escolha de apresentação (hipótese, validação pendente)
@@ -41,6 +43,13 @@ def formatar_numero(valor, casas: int = 2) -> str:
     if arredondado == 0:
         arredondado = 0.0  # sem "-0,00"
     return f"{arredondado:,.{casas}f}".translate(str.maketrans(",.", ".,"))
+
+
+def formatar_data(valor) -> str:
+    """Data em DD/MM/AAAA; nulo vira texto vazio."""
+    if valor is None or pd.isna(valor):
+        return ""
+    return valor.strftime(FORMATO_DATA_TEXTO)
 
 
 def formatar_moeda(valor, simbolo: str) -> str:

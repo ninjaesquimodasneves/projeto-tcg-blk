@@ -6881,3 +6881,54 @@ Opção 2. Redija o adendo de 2026-12-01 ao RF-36 em specs/spec.md: o dashboard 
 
 ### Decisão humana
 Regra encontrada no plano da exibição do RF-36 escrita na spec antes do código: o dashboard mostra, abaixo do título, a data de lançamento e os dias até o último dia com preço da coleção, sem depender da chave reais/dólar nem do filtro de preço mínimo.
+
+## 2026-12-01 — Etapa: implementação do adendo de 2026-12-01 ao RF-36 (T-46, dias desde o lançamento no dashboard)
+
+### Prompt 1 (literal)
+
+```text
+Adendo ao RF-36 commitado. Pode executar o plano aprovado como está.
+```
+
+O plano aprovado é o do prompt 1 da entrada anterior ("Spec do adendo de 2026-12-01 ao RF-36 commitada. Implemente a exibição dos dias desde o lançamento…").
+
+### Observação do agente
+- **Spec:** o adendo está no commit `a107852`; o agente conferiu antes de escrever os testes.
+- **Testes primeiro:** test_lancamento_e_dias_ate_o_ultimo_dia_abaixo_do_titulo e test_linha_do_lancamento_nao_muda_com_a_chave_nem_com_o_filtro em `tests/unidade/test_painel_base.py` (AppTest com a gold sintética: 24325 lançada em 18/07/2025, último dia 21/11/2026, 491 dias); test_data_em_dd_mm_aaaa em `tests/unidade/test_painel_formato.py` (cinco casos: duas datas, um `pd.Timestamp`, `None` e `pd.NaT`). Falharam pelo motivo esperado: a linha não existia na página e `formatar_data` não existia.
+- **Implementação:**
+  - `src/painel/formato.py`: `formatar_data(valor)` em DD/MM/AAAA, com nulo virando texto vazio.
+  - `dashboard/app.py`: `st.empty()` entre o título e o aviso "Limites do dado", preenchido com `caption` depois da leitura da gold. O último dia e N vêm da última linha de `consultas.dias_desde_o_lancamento(con, 24325)`, e o lançamento é o último dia menos N, sem consulta nova nem coluna nova na gold. N usa `formatar_numero(n, 0)`. A linha não usa a chave nem o filtro, e é omitida se a coleção não tem nenhuma linha de preço (só proteção).
+- **Testes existentes:** nenhum quebrou e nenhum mudou.
+- **Documentação:** linha do RF-36 da matriz e lacuna do RF-36 (seção 4.6) em `docs/03_rastreabilidade.md`, marcada como fechada em 2026-12-01; na mesma seção, a contagem de testes passou de 670 para 677. Nota de 2026-12-01 na T-46 em `specs/tasks.md`.
+- **Sem acesso externo:** o dashboard não foi aberto, o bucket não foi lido, o `.env` não foi lido, e não houve git add, git commit nem git push.
+
+### Saída dos testes
+Antes da implementação:
+```text
+pytest tests/unidade/test_painel_base.py tests/unidade/test_painel_formato.py -q -k "lancamento_e_dias or linha_do_lancamento or data_em_dd"
+E       AssertionError: assert 0 == 1            (test_lancamento_e_dias_ate_o_ultimo_dia_abaixo_do_titulo)
+E       AssertionError: (False, 0.0)             (test_linha_do_lancamento_nao_muda_com_a_chave_nem_com_o_filtro)
+E       AttributeError: module 'painel.formato' has no attribute 'formatar_data'. Did you mean: 'formatar_moeda'?   (5 casos de test_data_em_dd_mm_aaaa)
+7 failed, 35 deselected in 15.07s
+```
+Depois da implementação:
+```text
+pytest tests/unidade/test_painel_base.py tests/unidade/test_painel_formato.py -q -k "lancamento_e_dias or linha_do_lancamento or data_em_dd"
+7 passed, 35 deselected in 5.22s
+pytest tests/unidade/test_painel_*.py -q
+116 passed in 41.03s
+pytest -q
+677 passed in 134.66s (0:02:14)
+```
+
+### Arquivos gerados
+- `src/painel/formato.py` (`formatar_data`)
+- `dashboard/app.py` (linha do lançamento abaixo do título)
+- `tests/unidade/test_painel_base.py` (dois testes novos)
+- `tests/unidade/test_painel_formato.py` (um teste novo, cinco casos)
+- `docs/03_rastreabilidade.md` (linha do RF-36; lacuna do RF-36 e contagem de testes na seção 4.6)
+- `specs/tasks.md` (nota de 2026-12-01 na T-46)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Exibição do RF-36 aprovada: legenda abaixo do título com a data de lançamento e os dias até o último dia coletado, usando a consulta existente, sem coluna nova na gold e sem depender da chave nem do filtro. Lacuna do RF-36 fechada na matriz. Testes falharam antes pelo motivo esperado e passaram depois.

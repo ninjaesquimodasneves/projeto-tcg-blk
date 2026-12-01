@@ -70,6 +70,21 @@ def test_numero_com_virgula_decimal(valor, casas, esperado):
     assert formato.formatar_numero(valor, casas) == esperado
 
 
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [
+        (date(2025, 7, 18), "18/07/2025"),
+        (date(2026, 11, 21), "21/11/2026"),
+        (pd.Timestamp("2026-01-05"), "05/01/2026"),
+        (None, ""),
+        (pd.NaT, ""),
+    ],
+)
+def test_data_em_dd_mm_aaaa(valor, esperado):
+    """Adendo de 2026-12-01 ao RF-36: datas da linha do lancamento em DD/MM/AAAA; nulo vira texto vazio."""
+    assert formato.formatar_data(valor) == esperado
+
+
 def test_cores_das_raridades_sem_repeticao():
     escala = formato.escala_raridades(RARIDADES + ["Uncommon", "(sem raridade)"])
     dominio, cores = escala.to_dict()["domain"], escala.to_dict()["range"]

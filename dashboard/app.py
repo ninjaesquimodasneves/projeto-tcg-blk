@@ -9,6 +9,8 @@ de data sem horas, os valores em moeda, os indices base 100 e a PTAX com virgula
 cores das raridades da P4.
 """
 
+from datetime import timedelta
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -63,6 +65,7 @@ def _placar_da_turma() -> leitura.LeituraPlacar:
 
 st.set_page_config(page_title="Coleção BLK", layout="wide")
 st.title("Coleção SV: Black Bolt (BLK)")
+lugar_do_lancamento = st.empty()  # preenchido depois da leitura da gold (adendo de 2026-12-01 ao RF-36)
 st.warning(AVISO)
 
 try:
@@ -70,6 +73,17 @@ try:
 except Exception as erro:  # adendo de 2026-11-27 ao RF-38: so a classe do erro, nunca o texto
     st.error(f"Não foi possível ler a gold publicada: {type(erro).__name__}")
     st.stop()
+
+# Adendo de 2026-12-01 ao RF-36: lancamento e dias ate o ultimo dia coletado, pela consulta do RF-36, sem
+# depender da chave reais/dolar nem do filtro de preco minimo; sem linha de preco da colecao, nada e exibido
+dias_por_data = consultas.dias_desde_o_lancamento(con, GROUP_ID)
+if dias_por_data:
+    ultimo_dia, dias = dias_por_data[-1]
+    lancamento = ultimo_dia - timedelta(days=dias)  # data_lancamento = data - dias (RF-36)
+    lugar_do_lancamento.caption(
+        f"Lançada em {formato.formatar_data(lancamento)} · {formato.formatar_numero(dias, 0)} dias até o último "
+        f"dia coletado ({formato.formatar_data(ultimo_dia)})"
+    )
 
 em_dolar = st.sidebar.toggle("Valores em dólar (US$)", value=False)
 moeda = "usd" if em_dolar else "brl"
