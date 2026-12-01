@@ -7054,3 +7054,74 @@ $ pytest -m integracao -q
 
 ### Decisão humana
 README de entrega aprovado: o que é o projeto e as perguntas, coleção, arquitetura com o layout do lake, pré-requisitos, instalação, configuração só com nomes de variáveis, execução de cada etapa com a regra da data D, agendamento, dashboard, testes por camada, reprocessamento, lacunas, limitações, mapa da documentação e uso de IA. Comandos que não gravam no lake executados de verdade antes de gravar; coleta, silver, gold reais e dashboard só descritos. Comentário do workflow sobre o RF-25 registrado como pendência da autoauditoria.
+
+## 2026-12-01 — Etapa: autoauditoria (docs/04_autoauditoria.md)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um avaliador rigoroso que audita um projeto de engenharia de dados contra os critérios de correção do professor, sem complacência. Nesta etapa você só lê e escreve o relatório; não corrige nada.
+
+[R] Pedido
+Escreva docs/04_autoauditoria.md, conferindo o repositório contra os critérios abaixo (origem: enunciado do projeto final). Para cada item: o que o critério pede, a evidência no repositório (arquivo, teste, commit ou saída de comando), a situação (atende, atende parcialmente, não atende) e a ação sugerida. Mostre o relatório antes de gravar e espere minha confirmação.
+
+Limitadores (cada um pode zerar ou derrubar a nota):
+L1 pipeline que não roda pelo README;
+L2 segredo versionado: confira com git log --all -p e busca por padrões de chave, senha, endpoint com credencial e o arquivo .env em qualquer commit (git log --all -- .env), sem imprimir nenhum valor encontrado;
+L3 silver fora do contrato comum da turma;
+L4 dado inventado (lacuna preenchida, preço zero no lugar de nulo, PTAX posterior);
+L5 código sem spec prévia: para cada commit feat ou fix, confira se o requisito citado já estava em specs/spec.md num commit anterior; liste os casos duvidosos;
+L6 não saber explicar o projeto: confira se o README, o ATAM e as ADRs permitem explicar cada decisão.
+
+Critérios e pesos:
+coleta e camada bruta (20%): coleta diária automatizada, raw imutável, série contínua, lacunas declaradas, PTAX e CDI;
+lakehouse e modelagem (20%): silver Parquet validada com Pydantic, quarentena, contrato comum, gold em estrela no DuckDB, reprocessamento;
+dashboard, perguntas e desafio (20%): P1 a P5, valores em reais com opção em dólar, imagem e link das cartas, desafio das cinco carteiras, gold_turma/carteira no contrato;
+artefatos SDD e ATAM (15%): persona, objetivos, spec, plano, tarefas, ADRs, ATAM;
+testes e rastreabilidade (15%): unidade, contrato, integração, matriz requisito → teste;
+operação, README e prompts (10%): agendamento, logs, evidências, README, registro de prompts com decisões humanas.
+
+Inclua também:
+- a pendência já registrada: o comentário do .github/workflows/coleta.yml que ainda cita a janela do RF-25;
+- uma busca por "Decisão humana" vazia em docs/prompts.md, listando as entradas sem texto;
+- uma busca por menções à mentoria de 05/12 que ainda tratem o assunto como futuro, fora dos registros históricos;
+- a lista final de ações, em ordem de prioridade.
+
+[A] Ajustes
+- Só leitura e comandos que não gravam: git log, git grep, pytest --collect-only, leitura de arquivos. Não acesse o bucket. Não leia nem imprima o .env.
+- Nenhum valor de segredo no relatório; se encontrar algo suspeito, informe só o arquivo, o commit e o tipo de padrão.
+- Não altere nenhum arquivo além de docs/04_autoauditoria.md e docs/prompts.md, e só depois da minha confirmação.
+- Não rode git add, git commit nem git push.
+
+[T] Tipo de saída
+O relatório para revisão; depois da minha confirmação, o arquivo gravado e a mensagem de commit.
+
+[E] Extras
+Leia AGENTS.md, README.md, docs/, specs/, .github/workflows/coleta.yml, .gitignore, .env.example e a pasta tests/ antes de começar. Pare ao final.
+```
+
+### Observação do agente (prompt 1)
+- **Estado auditado:** commit `210ac1f`, árvore limpa, 119 commits; `pytest --collect-only -q` com 677 testes.
+- **L2 (segredos):** `git log --all -- .env '.env.*'` só mostrou o `.env.example` (`15fb9ca`, `f087cac`), com as chaves vazias. A varredura de `git log --all -p` com oito padrões (chave AWS, secret ou access key com valor, senha com valor, URL com usuário e senha, Authorization ou Bearer, assinatura AWS4, chave privada, token do GitHub) só imprimiu commit, arquivo e tipo de padrão, e não achou nenhuma ocorrência. Nenhum valor foi impresso.
+- **L5 (spec antes do código):** um script conferiu os 43 commits `feat` e `fix` contra `specs/spec.md` e `specs/tasks.md` do commit anterior. Nenhuma falha mecânica; casos duvidosos: `2f90b0d` (apresentação da T-54 sem adendo), `chore(T-00)` sem T-00 em `specs/tasks.md` e commits `docs:` sem tarefa.
+- **Buscas:** 110 campos "Decisão humana", nenhum vazio; nenhuma menção à mentoria fora de `docs/prompts.md`.
+- **Relatório:** mostrado à aluna antes de gravar, no scratchpad.
+
+### Prompt 2 (literal)
+
+```text
+Relatório aprovado, incluindo a classificação do CDI zero. Decisões sobre as ações: 1) corrigir o comentário do coleta.yml; 2) declarar na rastreabilidade que o 2f90b0d foi só correção de apresentação, sem mudança de regra nem de número; 3) atualizar a rastreabilidade (677 testes e a linha do RF-36 em specs/tasks.md); 4) declarar o CDI zero antes da publicação da taxa nas limitações do ATAM; 5) explicar a T-00 na rastreabilidade (troca do endpoint do lake, antes da numeração das tarefas); 6) sem ação; 7) conferir lacunas na véspera da entrega. Registre essas decisões no relatório. Grave docs/04_autoauditoria.md, acrescente esta etapa em docs/prompts.md e pare. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 2)
+- **`docs/04_autoauditoria.md`:** gravado com o relatório aprovado, sem mudança, mais a seção 5 com as decisões da aluna sobre as sete ações.
+- **Ações:** nenhuma das ações 1 a 5 foi executada nesta etapa; `coleta.yml`, `docs/03_rastreabilidade.md`, `specs/tasks.md` e `docs/02_atam.md` não mudaram.
+- **Sem alterações fora do pedido:** só `docs/04_autoauditoria.md` e `docs/prompts.md`; o bucket não foi acessado, o `.env` não foi lido, e não houve git add, git commit nem git push.
+
+### Arquivos gerados
+- `docs/04_autoauditoria.md` (novo)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Autoauditoria aprovada: nenhum limitador reprova o projeto. Ações decididas: corrigir o comentário do workflow; declarar o 2f90b0d como correção de apresentação; atualizar os números da rastreabilidade; declarar o CDI zero antes da publicação da taxa no ATAM; explicar a T-00; conferir lacunas na véspera da entrega.
