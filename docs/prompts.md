@@ -6761,3 +6761,84 @@ pytest -q
 
 ### Decisão humana
 Matriz de rastreabilidade aprovada: objetivos, os 57 requisitos com tarefas, testes conferidos contra a suíte (670 testes), evidências e ADRs, e as perguntas do dashboard ligadas aos prints da T-54. Lacunas registradas sem esconder nada; três serão fechadas nas próximas etapas (job gold no Actions, zeros na silver real do RF-19 e dias desde o lançamento no dashboard). Nota da T-39 corrigida para a decisão de 01/12.
+
+## 2026-12-01 — Etapa: evidências do job gold no Actions (RF-50, T-45) e do preço nulo na silver real (RF-19)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de dados que registra evidências de execuções reais com precisão. Nesta etapa você só lê (logs do GitHub Actions e o bucket) e escreve documentação; não altera código.
+
+[R] Pedido
+Feche duas lacunas da docs/03_rastreabilidade.md:
+1. Job gold no Actions (RF-50, T-45): com o gh CLI, só leitura (gh run list --workflow coleta.yml e gh run view <id> --log), encontre a primeira execução com os três jobs (coleta, silver e gold) e a execução agendada mais recente que gravou um dia novo. Registre em docs/evidencias/T-45_gold_workflow.md: a lista das execuções com o job gold (número, evento, data e hora, resultado de cada job), o log do passo "Gerar a gold e a carteira" das duas execuções escolhidas (coleções aprovadas, linhas por tabela, verificação, objetos publicados e código de saída) e o tempo do job gold, para comparar com o timeout-minutes: 15.
+2. Preço nulo na silver real (RF-19): leia, só lendo, as partições de silver/preco_diario/group_id=24325/ (hive_partitioning desligado) e mostre, por coluna de preço (market_price, low_price, mid_price, high_price, direct_low_price), quantas linhas têm valor nulo e quantas têm valor exatamente zero; para cada zero encontrado, confira no raw correspondente se a fonte trouxe zero ou nulo. Registre em docs/evidencias/RF-19_precos_nulos.md.
+Depois, atualize a seção "Lacunas da rastreabilidade" e as linhas do RF-19 e do RF-50 da matriz em docs/03_rastreabilidade.md, marque na T-45 em specs/tasks.md que a evidência foi registrada, rode pytest tests/unidade/test_evidencias.py -q, acrescente esta etapa em docs/prompts.md e proponha a mensagem de commit.
+
+[A] Ajustes
+- Só leitura: no gh, nada de disparar workflow; no bucket, só list_objects_v2, head_object e get_object, com as funções de configuração e de cliente S3 do projeto.
+- Não leia nem imprima o .env; nenhum valor de credencial nas evidências (o GitHub mascara os secrets com ***; mantenha assim).
+- Se algum log não puder ser lido ou algum zero vier da fonte, diga exatamente isso, sem inventar.
+- Não altere código nem testes.
+- Não rode git add, git commit nem git push.
+
+[T] Tipo de saída
+Os dois arquivos de evidência, a saída do test_evidencias.py e um resumo de até cinco linhas com a mensagem de commit proposta.
+
+[E] Extras
+Leia AGENTS.md, specs/spec.md (RF-19 e RF-50), specs/tasks.md (T-45), docs/03_rastreabilidade.md e docs/evidencias/T-10_workflow.md antes de começar. Pare ao final.
+```
+
+### Observação do agente
+- **Leitura do Actions:**
+  - só `gh run list --workflow coleta.yml`, `gh run view <id> --json number,event,createdAt,jobs` e `gh run view <id> --log`; nenhum workflow foi disparado;
+  - todos os logs pedidos puderam ser lidos;
+  - primeira execução com os três jobs: #41 (manual, 27/11/2026); agendada mais recente com dia novo: #54 (01/12/2026, D = 2026-11-30, 4 gravado);
+  - job gold de 29 s a 63 s nas execuções #41 a #55.
+- **Leitura do bucket:**
+  - dois scripts no scratchpad, fora do repositório, com `carregar_env_local`, `carregar_config` e `criar_cliente_s3` do projeto;
+  - o primeiro recusa qualquer operação fora de `list_objects_v2`, `head_object` e `get_object`, e o segundo só chama `get_object`;
+  - o `.env` foi carregado pela função do projeto, sem ser lido nem impresso pelo agente;
+  - nada foi escrito nem apagado.
+- **RF-19:**
+  - nenhum zero nas cinco colunas de preço das 13 partições, de 17/11 a 30/11/2026, sem 20/11, com 5.686 linhas;
+  - os 3.081 nulos de `direct_low_price` batem, data a data, com os `null` de `directLowPrice` no raw, e nenhum campo veio ausente;
+  - `market_price`, `low_price`, `mid_price` e `high_price` não vieram nulos nos dados reais; para essas colunas, a regra "nulo continua nulo" fica provada só pelos testes de unidade (registrado na evidência e na lacuna 4.4).
+- **Arquivos de documentação:**
+  - em `docs/03_rastreabilidade.md`, as linhas do RF-19 e do RF-50 ganharam as novas evidências, e as lacunas 4.4 (RF-19) e 4.5 (RF-50) foram marcadas como fechadas em 2026-12-01;
+  - a T-45, em `specs/tasks.md`, ganhou uma nota com a evidência registrada.
+- **Sem alterações:** nenhum código nem teste mudou, e não houve git add, git commit nem git push.
+
+### Saída dos testes
+```text
+pytest tests/unidade/test_evidencias.py -q
+...............                                                          [100%]
+15 passed in 0.60s
+```
+
+### Arquivos gerados
+- `docs/evidencias/T-45_gold_workflow.md` (novo)
+- `docs/evidencias/RF-19_precos_nulos.md` (novo)
+- `docs/03_rastreabilidade.md` (linhas do RF-19 e do RF-50; lacunas 4.4 e 4.5)
+- `specs/tasks.md` (nota de 2026-12-01 na T-45)
+- `docs/prompts.md` (esta entrada)
+
+### Prompt 2 (literal)
+
+```text
+Aprovado. Antes do commit, atualize o docs/02_atam.md: no risco R8 e na seção 11, troque a afirmação de que não há medida do tempo do job gold pela medida registrada em docs/evidencias/T-45_gold_workflow.md (de 29 s a 63 s, nas execuções #41 a #55, contra o timeout de 15 minutos). Registre essa atualização na mesma entrada de docs/prompts.md. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 2)
+- **`docs/02_atam.md`, risco R8:** "Não há medida do tempo da gold no Actions no repositório." foi trocado pela medida de `docs/evidencias/T-45_gold_workflow.md`: de 29 s a 63 s nas execuções #41 a #55, contra o timeout de 15 minutos. O `timeout-minutes: 15` continua marcado como hipótese, validação pendente.
+- **`docs/02_atam.md`, seção 11:** o item "Tempo de execução do job gold no Actions" agora diz que a medida foi encontrada depois da avaliação, com o mesmo número e o arquivo de evidência.
+- **Decisão humana:** o bloco abaixo, já preenchido pela aluna, foi mantido sem alteração; esta parte foi inserida antes dele.
+- **Sem alterações:** nenhum código nem teste mudou, e não houve git add, git commit nem git push.
+
+### Arquivos gerados (prompt 2)
+- `docs/02_atam.md` (risco R8 e seção 11)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Lacunas do job gold e do preço nulo fechadas com dados reais: job gold em sucesso da execução #41 à #55, com 29 s a 63 s contra o timeout de 15 minutos; nenhuma ocorrência de preço zero nas 13 partições da silver real, e os nulos de direct_low_price batem com o raw. Limite registrado: as quatro colunas principais nunca vieram nulas na fonte, então a regra delas segue provada pelos testes de unidade. Risco R8 do ATAM atualizado com a medida.

@@ -202,7 +202,7 @@ Folhas com importância A e dificuldade A (C2 e C4) são as que mais pesam nos r
 - **R5 — Colegas parados.** DRI e MEG já ficaram fora do placar por falta de linha no dia comparado (C4).
 - **R6 — Carteiras sem exposição.** "selado" e "cesta_raras" não medem produto algum; a regra literal fica mantida para a entrega por decisão da aluna em 2026-12-01, e a comparação de selado e cartas com dólar e CDI fica só com a carteira "propria" (C8).
 - **R7 — Viés de retrospectiva da carteira "propria".** A ADR 0005 foi registrada em 25/11/2026 com os preços de 17/11 a 25/11 já visíveis.
-- **R8 — Tempo do reprocessamento completo.** `timeout-minutes: 15` dos jobs silver e gold é hipótese, validação pendente; a geração real da silver levou cerca de 20 s (T-26, nota da T-27). Não há medida do tempo da gold no Actions no repositório.
+- **R8 — Tempo do reprocessamento completo.** `timeout-minutes: 15` dos jobs silver e gold é hipótese, validação pendente; a geração real da silver levou cerca de 20 s (T-26, nota da T-27). O job gold no Actions levou de 29 s a 63 s nas execuções #41 a #55, contra o timeout de 15 minutos (`docs/evidencias/T-45_gold_workflow.md`).
 - **R9 — Corrida entre `head` e `put`.** Mitigada pelo `concurrency` do workflow; uma execução local simultânea ao Actions não é protegida. Put condicional no RustFS é hipótese, validação pendente (plan v1).
 
 ## 8. Não-riscos
@@ -234,5 +234,5 @@ Folhas com importância A e dificuldade A (C2 e C4) são as que mais pesam nos r
 - A estrutura segue o método ATAM da disciplina, com as seções definidas pela aluna nesta etapa.
 - Medida do horário real de atualização do TCGCSV: não encontrada.
 - Horário em que o lake voltou em 21 ou 22/11: não registrado (README).
-- Tempo de execução do job gold no Actions: não encontrado em `docs/evidencias/`.
+- Tempo de execução do job gold no Actions: encontrado depois desta avaliação. Em 2026-12-01, `docs/evidencias/T-45_gold_workflow.md` registrou de 29 s a 63 s nas execuções #41 a #55, contra o timeout de 15 minutos.
 - Silver de colega realmente fora do contrato no bucket: não ocorreu; a regra só foi exercitada com dados sintéticos.
