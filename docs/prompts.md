@@ -6932,3 +6932,125 @@ pytest -q
 
 ### Decisão humana
 Exibição do RF-36 aprovada: legenda abaixo do título com a data de lançamento e os dias até o último dia coletado, usando a consulta existente, sem coluna nova na gold e sem depender da chave nem do filtro. Lacuna do RF-36 fechada na matriz. Testes falharam antes pelo motivo esperado e passaram depois.
+
+## 2026-12-01 — Etapa: README de entrega (README.md)
+
+### Prompt 1 (literal)
+
+```text
+[C] Personagem
+Você é um engenheiro de dados que escreve o README de entrega de um projeto: claro para quem nunca viu o repositório, com comandos que funcionam exatamente como escritos. Nesta etapa você só escreve documentação; não altera código.
+
+[R] Pedido
+Reescreva o README.md completo, preservando as seções "Coleção" e "Lacunas da série" já existentes (atualize a tabela de lacunas se houver outra). Siga esta ordem:
+1. mostre o rascunho completo e espere minha confirmação;
+2. antes de gravar, execute de verdade os comandos que não gravam no lake e mostre a saída: criação do ambiente e instalação (pode pular se o .venv já estiver pronto, mas confira pip install -r requirements.txt), python -m coleta --help, python -m silver --help e python -m gold --help (ou o equivalente), pytest -m "not integracao and not vcr" -q, pytest -m vcr -q e pytest -m integracao -q; os comandos que gravam no lake (coleta, silver e gold reais) e o dashboard ficam só descritos, sem executar;
+3. grave, acrescente esta etapa em docs/prompts.md e proponha a mensagem de commit.
+
+[E] Exemplos
+Seções esperadas:
+- o que é o projeto, em linguagem simples, e as perguntas que ele responde (P1 a P5 e o desafio da carteira);
+- a coleção (já existente);
+- arquitetura em poucas linhas: fontes (TCGCSV, PTAX e CDI) → raw imutável → silver no contrato da turma → gold em estrela e carteira → dashboard, com o layout de chaves no lake e um diagrama Mermaid simples;
+- pré-requisitos (Python 3.14, Docker só para os testes de integração, acesso ao lake da turma);
+- configuração: copiar .env.example para .env e preencher os nomes das variáveis, sem nenhum valor de segredo; e os secrets do GitHub Actions com os nomes;
+- como rodar cada etapa à mão (PYTHONPATH=src ... python -m coleta, python -m silver, python -m gold), o que cada uma grava e a regra da data D (instante − 20 h);
+- agendamento no GitHub Actions: horários, os três jobs e como disparar à mão (com a opção forcar_falha);
+- como abrir o dashboard (PYTHONPATH=src streamlit run dashboard/app.py) e o que cada seção mostra;
+- como rodar os testes, por camada, e quantos são;
+- reprocessamento: silver e gold reconstruídas do raw, idempotentes;
+- lacunas da série e limitações conhecidas (as do ATAM, seção 10);
+- mapa da documentação: persona, objetivos, spec, plano, tarefas, ADRs, ATAM, rastreabilidade, evidências e registro de prompts, com links relativos;
+- uso de IA: projeto feito pelo método SDD com o Claude Code, prompts e decisões humanas em docs/prompts.md.
+
+[A] Ajustes
+- Use só fatos do repositório; números sem fonte como "hipótese, validação pendente".
+- Nenhum valor de credencial, endpoint privado preenchido nem conteúdo do .env; só nomes de variáveis (o endpoint pode aparecer como está no .env.example, que é público).
+- Todo comando escrito no README precisa ser o mesmo que você executou ou o que está no workflow e na spec.
+- Não acesse o bucket real e não leia nem imprima o .env.
+- Não rode git add, git commit nem git push.
+
+[T] Tipo de saída
+O rascunho do README, a saída dos comandos e, depois da minha confirmação, o arquivo gravado e a mensagem de commit.
+
+[E] Extras
+Leia AGENTS.md, README.md, .env.example, requirements.txt, pytest.ini, .github/workflows/coleta.yml, specs/spec.md, specs/plan.md, docs/02_atam.md, docs/03_rastreabilidade.md e docs/evidencias/ antes de começar. Pare ao final.
+```
+
+### Observação do agente (prompt 1)
+- **Rascunho:** gravado só no scratchpad e mostrado à aluna antes de qualquer comando.
+- **`--help` sem efeito no lake:** nos três módulos, `parse_args` roda antes de `carregar_env_local`, então `--help` sai sem ler o `.env` nem acessar o lake (conferido no código de `src/coleta/orquestrador.py`, `src/silver/reprocessamento.py` e `src/gold/reprocessamento.py`).
+- **Contagem prévia dos testes:** por `pytest --collect-only` em cada marcador (650, 7 e 20), a confirmar na execução.
+- **Comentário desatualizado:** o `.github/workflows/coleta.yml` diz que os horários do cron estão "na janela de 20:00 a 02:59 UTC do RF-25", mas o RF-25 foi substituído no adendo de 2026-11-19. O README não repete isso.
+
+### Prompt 2 (literal)
+
+```text
+Rascunho aprovado, incluindo a criação do ambiente no scratchpad e os comandos com o .venv ativo. Registre como pendência para a autoauditoria o comentário do coleta.yml que ainda cita a janela do RF-25, sem mexer no workflow agora. Pode rodar os comandos, mostrar a saída real, ajustar no README os números de testes que mudarem, gravar, acrescentar esta etapa em docs/prompts.md e propor a mensagem de commit. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente (prompt 2)
+- **Ambiente:**
+  - `python3.14 -m venv` foi rodado num diretório do scratchpad, fora do repositório, para não recriar o `.venv` existente; o código de saída foi 0 e o ambiente novo tem Python 3.14.2;
+  - no `.venv` do projeto, ativado com `source .venv/bin/activate`, `pip install -r requirements.txt` terminou com código 0, com todas as dependências já satisfeitas.
+- **Contagem dos testes:** as três camadas deram 650, 7 e 20, como no rascunho, e nenhum número do README mudou. `pytest -q`, citado no README, foi rodado na etapa anterior (implementação do adendo ao RF-36), com 677 passed.
+- **Não executados, só descritos:**
+  - `cp .env.example .env`, porque o `.env` local já existe e não pode ser lido nem sobrescrito;
+  - `python -m coleta`, `python -m silver` e `python -m gold` reais, que gravam no lake;
+  - `streamlit run dashboard/app.py`, cujo comando é o da spec e do plano.
+- **README:** o arquivo é o rascunho aprovado, sem mudança. As seções "Coleção" e "Lacunas da série" ficaram iguais às anteriores; a tabela de lacunas continua só com 2026-11-20, porque nenhuma outra lacuna está registrada até D = 2026-11-30 (`docs/evidencias/RF-19_precos_nulos.md`). A única linha removida é o aviso "README parcial".
+- **Segredos:** o README só traz nomes de variáveis e os valores públicos do `.env.example`; a varredura do arquivo não encontrou credencial.
+- **Sem alterações fora do pedido:** nenhum código, teste ou workflow mudou; o bucket não foi acessado, o `.env` não foi lido, e não houve git add, git commit nem git push.
+
+### Saída dos comandos
+```text
+$ python3.14 -m venv <scratchpad>/venv_teste
+código 0
+Python 3.14.2
+$ source .venv/bin/activate && python --version
+Python 3.14.2
+$ pip install -r requirements.txt
+(todas as linhas "Requirement already satisfied")
+código 0
+$ PYTHONPATH=src python -m coleta --help
+usage: python -m coleta [-h]
+
+Coleta diaria do groupId 24325 (D = data UTC de instante - 20 h).
+
+options:
+  -h, --help  show this help message and exit
+código 0
+$ PYTHONPATH=src python -m silver --help
+usage: python -m silver [-h]
+
+Reconstroi toda a silver do groupId 24325 a partir do raw (sem parametros).
+
+options:
+  -h, --help  show this help message and exit
+código 0
+$ PYTHONPATH=src python -m gold --help
+usage: python -m gold [-h]
+
+Reconstroi toda a gold do groupId 24325 a partir da silver da turma (sem
+parametros).
+
+options:
+  -h, --help  show this help message and exit
+código 0
+$ pytest -m "not integracao and not vcr" -q
+650 passed, 27 deselected in 99.04s (0:01:39)
+$ pytest -m vcr -q
+7 passed, 670 deselected in 2.98s
+$ pytest -m integracao -q
+20 passed, 657 deselected in 30.90s
+```
+
+### Pendência para a autoauditoria
+- **Comentário do workflow:** `.github/workflows/coleta.yml`, no bloco `schedule`, ainda diz "quatro horarios na noite, todos na janela de 20:00 a 02:59 UTC do RF-25". O RF-25 foi substituído pelo adendo de 2026-11-19 (nova definição de D). O workflow não foi alterado nesta etapa, por decisão da aluna.
+
+### Arquivos gerados
+- `README.md` (reescrito)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+README de entrega aprovado: o que é o projeto e as perguntas, coleção, arquitetura com o layout do lake, pré-requisitos, instalação, configuração só com nomes de variáveis, execução de cada etapa com a regra da data D, agendamento, dashboard, testes por camada, reprocessamento, lacunas, limitações, mapa da documentação e uso de IA. Comandos que não gravam no lake executados de verdade antes de gravar; coleta, silver, gold reais e dashboard só descritos. Comentário do workflow sobre o RF-25 registrado como pendência da autoauditoria.
