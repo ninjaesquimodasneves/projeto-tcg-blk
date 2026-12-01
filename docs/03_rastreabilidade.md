@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01.
 - Fontes: `specs/spec.md` (RF-01 a RF-50, RNF-01 a RNF-07), `docs/01_objetivos_negocio.md`, as três tabelas de rastreabilidade de `specs/tasks.md`, `docs/adr/`, `docs/evidencias/`, `docs/prompts.md`, a pasta `tests/` e o `git log`.
-- Conferência dos testes: todos os nomes citados na matriz foram conferidos contra `pytest --collect-only -q` (670 testes coletados em 2026-12-01). Os caminhos de teste são relativos a `tests/`; as evidências ficam em `docs/evidencias/`.
+- Conferência dos testes: todos os nomes citados na matriz foram conferidos contra `pytest --collect-only -q` (677 testes coletados em 2026-12-01, depois do adendo ao RF-36; a primeira conferência, no mesmo dia, tinha 670). Os caminhos de teste são relativos a `tests/`; as evidências ficam em `docs/evidencias/`.
 - Os testes listados por requisito são os das tabelas de rastreabilidade de `specs/tasks.md`. Cada tarefa tem mais testes, listados na linha "Teste:" da própria tarefa.
 
 ## 1. Objetivo → requisitos
@@ -140,4 +140,6 @@ Prints em `docs/evidencias/T-54_dashboard/`: 1.1 = `1_primeira_conferencia_2026-
   
   A matriz indica o arquivo pela tarefa do requisito ou lista todos quando todos provam o requisito. As tabelas de `specs/tasks.md` só trazem o nome.
 - **Testes das tabelas contra testes das tarefas:** as tabelas de rastreabilidade de `specs/tasks.md` citam um subconjunto. A matriz segue as tabelas, e a ligação de cada um dos 677 testes (contagem de 2026-12-01, depois do adendo ao RF-36) a um requisito não foi feita.
+- **Commit `2f90b0d` (`fix(T-54)`), correção só de apresentação:** o commit mudou a forma de exibir os valores no dashboard (datas em DD/MM/AAAA e eixos sem horas, vírgula decimal e ponto de milhar em moedas, índices e PTAX, e uma cor distinta por raridade na P4), sem mudar nenhuma consulta, regra ou número. Por isso não houve adendo na spec; a correção foi aprovada pela aluna na T-54 (nota de 2026-11-30 em `specs/tasks.md`) e está testada em `unidade/test_painel_formato.py`. Registrado como caso duvidoso do L5 em `docs/04_autoauditoria.md` e resolvido por esta declaração (decisão da aluna em 2026-12-01).
+- **T-00 sem linha em `specs/tasks.md`:** T-00 é o rótulo dos commits de método e de infraestrutura que não pertencem a nenhuma tarefa numerada; a convenção de commits do AGENTS.md cita a T-00 como exemplo de tarefa de método ou infraestrutura. São oito commits: sete de 2026-11-09 a 2026-11-11 (esqueleto do projeto e proteção de segredos, AGENTS.md, persona, objetivos, spec v1, ajuste no registro de prompts e o próprio plano e tarefas v1, `850e1a2`), feitos antes da numeração das tarefas; e a troca do endpoint do lake da turma no `.env.example` (`f087cac`, 2026-11-17), mudança de infraestrutura fora de qualquer tarefa. Nenhum deles altera código do pipeline.
 - **Metas dos objetivos:** OBJ-01 e OBJ-03 a OBJ-09 não têm meta numérica (`docs/01_objetivos_negocio.md`). A rastreabilidade liga objetivo a requisito, mas não mede se o objetivo foi atingido.

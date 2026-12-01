@@ -113,12 +113,14 @@
 
 Relatório aprovado, inclusive a classificação do CDI zero (L4, ponto b) como regra declarada da spec, e não como dado inventado. As ações abaixo foram decididas nesta etapa e serão feitas em etapas próprias; nenhuma delas foi executada junto com este relatório.
 
-| Ação | Decisão |
-|---|---|
-| 1. Comentário do `coleta.yml` | Corrigir o comentário que cita a janela do RF-25 |
-| 2. Commit `2f90b0d` (L5) | Declarar em `docs/03_rastreabilidade.md` que foi só correção de apresentação, sem mudança de regra nem de número; sem adendo na spec |
-| 3. Rastreabilidade | Atualizar o cabeçalho de `docs/03_rastreabilidade.md` para 677 testes e a linha do RF-36 em `specs/tasks.md` com os três testes do adendo de 2026-12-01 |
-| 4. CDI zero antes da publicação da taxa | Declarar nas limitações do ATAM (`docs/02_atam.md`, seção 10) |
-| 5. T-00 | Explicar em `docs/03_rastreabilidade.md` que T-00 é o rótulo dos commits de infraestrutura feitos antes da numeração das tarefas, como a troca do endpoint do lake |
-| 6. Preparação da apresentação | Sem ação |
-| 7. Lacunas depois de 30/11 | Conferir na véspera da entrega |
+| Ação | Decisão | Situação em 2026-12-01 |
+|---|---|---|
+| 1. Comentário do `coleta.yml` | Corrigir o comentário que cita a janela do RF-25 | **Feita.** O comentário do bloco `schedule` passou a citar a regra da data D (instante − 20 h, RF-05, T-28); crons e demais linhas sem mudança; `pytest tests/unidade/test_workflow.py -q`: 10 passed. A linha 1 do workflow ainda lista o RF-25 entre os requisitos do arquivo, sem citar a janela, e não foi alterada |
+| 2. Commit `2f90b0d` (L5) | Declarar em `docs/03_rastreabilidade.md` que foi só correção de apresentação, sem mudança de regra nem de número; sem adendo na spec | **Feita.** Item novo na seção 4.6 de `docs/03_rastreabilidade.md` |
+| 3. Rastreabilidade | Atualizar o cabeçalho de `docs/03_rastreabilidade.md` para 677 testes e a linha do RF-36 em `specs/tasks.md` com os três testes do adendo de 2026-12-01 | **Feita.** Cabeçalho com 677 testes; linha do RF-36 da tabela da v3 em `specs/tasks.md` com os três testes |
+| 4. CDI zero antes da publicação da taxa | Declarar nas limitações do ATAM (`docs/02_atam.md`, seção 10) | **Feita.** Item novo na seção 10 de `docs/02_atam.md`, com a correção no reprocessamento seguinte (RF-04, RF-18, RF-33, RF-50) |
+| 5. T-00 | Explicar em `docs/03_rastreabilidade.md` que T-00 é o rótulo dos commits de infraestrutura feitos antes da numeração das tarefas, como a troca do endpoint do lake | **Feita.** Item novo na seção 4.6 de `docs/03_rastreabilidade.md`, com os oito commits T-00: sete de 09/11 a 11/11, antes da numeração das tarefas, e a troca do endpoint (`f087cac`, 17/11), já depois da numeração, como mudança de infraestrutura fora de qualquer tarefa |
+| 6. Preparação da apresentação | Sem ação | Sem ação |
+| 7. Lacunas depois de 30/11 | Conferir na véspera da entrega | Pendente, na véspera da entrega |
+
+Depois das ações 1 a 5, `pytest -q`: 677 passed.

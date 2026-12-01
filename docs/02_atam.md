@@ -224,6 +224,7 @@ Folhas com importância A e dificuldade A (C2 e C4) são as que mais pesam nos r
 - Mínimo de 5 retornos diários na P5: hipótese, validação pendente (RF-43).
 - Dashboard só local (`PYTHONPATH=src streamlit run dashboard/app.py`), com as credenciais do ambiente (plan v3).
 - Lacuna de 20/11/2026 permanente (README).
+- CDI do dia zero antes da publicação da taxa: num dia útil cujo CDI o Banco Central ainda não publicou na hora da coleta, `cdi_taxa_dia` fica zero na `fato_cambio_diario` (RF-33), e a carteira "cdi" e a sobra em caixa das outras carteiras não rendem nesse dia. O valor é corrigido no reprocessamento seguinte: a próxima coleta traz a taxa na janela de 10 dias do CDI (RF-04), a silver usa a ocorrência do raw mais recente (RF-18), e a gold é reconstruída inteira (RF-50). Classificado como regra declarada da spec, e não como dado inventado, na autoauditoria (`docs/04_autoauditoria.md`, L4).
 - Preço em reais nulo nas datas de colegas antes de 17/11/2026 (ADR 0001, T-44).
 - "selado" e "cesta_raras" 100% em caixa, rendendo CDI: regra literal do enunciado mantida por decisão da aluna em 2026-12-01; o resultado é consequência dos preços reais de 17/11 (ADRs 0002 e 0003).
 - Campo do filtro de preço mínimo com ponto decimal, carteiras e placar sempre em reais e imagens ausentes em algumas cartas na fonte (`docs/evidencias/T-54_conferencia_dashboard.md`).

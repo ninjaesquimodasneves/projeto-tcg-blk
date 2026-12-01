@@ -7125,3 +7125,47 @@ Relatório aprovado, incluindo a classificação do CDI zero. Decisões sobre as
 
 ### Decisão humana
 Autoauditoria aprovada: nenhum limitador reprova o projeto. Ações decididas: corrigir o comentário do workflow; declarar o 2f90b0d como correção de apresentação; atualizar os números da rastreabilidade; declarar o CDI zero antes da publicação da taxa no ATAM; explicar a T-00; conferir lacunas na véspera da entrega.
+
+## 2026-12-01 — Etapa: ações 1 a 5 da autoauditoria (workflow, rastreabilidade, tarefas e ATAM)
+
+### Prompt 1 (literal)
+
+```text
+Execute as ações 1 a 5 decididas na autoauditoria, sem mudar nenhum comportamento:
+1. no .github/workflows/coleta.yml, troque o comentário que cita a janela do RF-25 por um que cite a regra da data D (instante − 20 h, RF-05, T-28), sem mudar os crons nem nenhuma outra linha; rode pytest tests/unidade/test_workflow.py -q;
+2, 3 e 5. em docs/03_rastreabilidade.md e specs/tasks.md: o 2f90b0d como correção de apresentação, 677 testes e a linha do RF-36 com os três testes novos, e a explicação da T-00;
+4. em docs/02_atam.md, nas limitações: o CDI do dia fica zero quando a taxa ainda não foi publicada e é corrigido no reprocessamento seguinte (RF-33).
+Rode pytest -q e mostre a última linha. Atualize em docs/04_autoauditoria.md a situação das ações, acrescente esta etapa em docs/prompts.md e proponha dois commits: um ci para o workflow e um docs para o resto. Não rode git add, git commit nem git push.
+```
+
+### Observação do agente
+- **Ação 1, `.github/workflows/coleta.yml`:** só a linha 7 mudou; o comentário "todos na janela de 20:00 a 02:59 UTC do RF-25" virou "D = data UTC de (instante - 20 h) (RF-05, T-28), mesmo se a execucao atrasar", sem acentos, como o resto do arquivo. A linha 1 ainda lista o RF-25 entre os requisitos do arquivo, sem citar a janela; ela não foi alterada, porque o pedido era não mudar nenhuma outra linha.
+- **Ação 2, `docs/03_rastreabilidade.md` (seção 4.6):** o `2f90b0d` ficou declarado como correção só de apresentação (datas, separadores decimais e cores), sem mudança de consulta, regra ou número; o commit não toca em `src/painel/consultas.py`.
+- **Ação 3:**
+  - o cabeçalho de `docs/03_rastreabilidade.md` passou a dizer 677 testes coletados (670 na primeira conferência do mesmo dia);
+  - a linha do RF-36 na tabela da v3 de `specs/tasks.md` ganhou os três testes do adendo de 2026-12-01.
+- **Ação 5, `docs/03_rastreabilidade.md` (seção 4.6), T-00:**
+  - o `git log` mostrou oito commits T-00: sete de 09/11 a 11/11, antes da numeração das tarefas (o último deles, `850e1a2`, é o próprio plano e tarefas v1), e a troca do endpoint (`f087cac`), de 17/11;
+  - a troca do endpoint é posterior à numeração (a T-01 é de 11/11), então o texto a descreve como mudança de infraestrutura fora de qualquer tarefa, e não como anterior à numeração.
+- **Ação 4, `docs/02_atam.md` (seção 10):** item novo sobre o CDI zero antes da publicação da taxa, com a correção no reprocessamento seguinte: janela de 10 dias do CDI (RF-04), ocorrência do raw mais recente na silver (RF-18) e gold reconstruída inteira (RF-50).
+- **`docs/04_autoauditoria.md`:** a tabela da seção 5 ganhou a coluna "Situação em 2026-12-01", com as ações 1 a 5 feitas, a 6 sem ação e a 7 pendente.
+- **Sem mudança de comportamento:** nenhum código, teste nem cron mudou; o bucket não foi acessado, o `.env` não foi lido, e não houve git add, git commit nem git push.
+
+### Saída dos testes
+```text
+pytest tests/unidade/test_workflow.py -q
+10 passed in 0.11s
+pytest -q
+677 passed in 121.58s (0:02:01)
+```
+
+### Arquivos gerados
+- `.github/workflows/coleta.yml` (comentário da linha 7)
+- `docs/03_rastreabilidade.md` (cabeçalho; seção 4.6 com o `2f90b0d` e a T-00)
+- `specs/tasks.md` (linha do RF-36 na tabela da v3)
+- `docs/02_atam.md` (seção 10)
+- `docs/04_autoauditoria.md` (situação das ações)
+- `docs/prompts.md` (esta entrada)
+
+### Decisão humana
+Ações da autoauditoria executadas sem mudar comportamento: comentário do workflow corrigido para a regra da data D, rastreabilidade atualizada (677 testes, RF-36, 2f90b0d como apresentação e T-00) e CDI zero declarado no ATAM.
