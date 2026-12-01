@@ -53,7 +53,7 @@ PYTHONPATH=src .venv/bin/streamlit run dashboard/app.py
 | P2 com "0 cartas fora" | Conferido: a legenda mostra "0 cartas da lista ficaram fora por falta de preço em algum dia". Print 1.1/04. |
 | P3 com a DRI fora do padrão e o dia base | Conferido: "Fora do padrão: DRI (24269): nenhum preço em reais." e "Dia base: 27/11/2026". Prints 1.1/05 e 1.2/02. |
 | P4 com as cores distintas | Conferido na conferência final: cada raridade com uma cor própria. Na primeira conferência, "Black White Rare" e "Uncommon" tinham a mesma cor (ver seção 3). Prints 1.1/08 e 1.2/03. |
-| P5 trocando para dólar | Conferido: com a chave em dólar, os eixos passam a "(US$)" e a DRI (24269) entra na dispersão, porque tem preço em dólar mas nenhum preço em reais. Prints 1.1/10 e 1.2/06. |
+| P5 trocando para dólar | Conferido: com a chave em dólar, os eixos passam a "(US$)" e a DRI (24269) entra na dispersão. Em reais ela fica fora porque todas as suas datas (03/11 a 15/11/2026) são anteriores à primeira PTAX da coleção, em 17/11/2026, e o preço em reais fica nulo (risco da ADR 0001, confirmado na T-44, `docs/evidencias/T-44_primeira_gold.md`). Prints 1.1/10 e 1.2/06. |
 | Carteiras | Conferido: o losango aparece em 20/11 na carteira "propria", a tabela marca o preço carregado, a métrica "Dias com preço carregado" é 1 na "propria", e a nota explica que "selado" e "cesta_raras" ficaram em caixa (ADR 0002, ADR 0003). Prints 1.1/12, 1.1/13 e 1.1/14. |
 | Placar | Conferido na conferência final: tabela com o dia comparado 30/11/2026 e a BLK em destaque; a DRI e a MEG ficam fora com o aviso do último dia de cada uma (15/11/2026 e 27/11/2026). Print 1.2/04. |
 
